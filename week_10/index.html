@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X კვირა: კორელაცია, მულტიკოლინეარობა &amp; Bias-Variance — ინტერაქციული სიმულატორი</title>
+<style>
+:root{
+  --bg:#f6f6f2; --surface:#ffffff; --surface2:#f2f2ed; --text:#1b1d22; --muted:#5d626d; --border:#e1e1da; --grid:#ecece5;
+  --c-input:#2563eb; --c-weight:#d97706; --c-bias:#7c3aed; --c-output:#059669; --c-target:#0e7490;
+  --c-error:#dc2626; --c-slope:#db2777; --c-signal:#f59e0b;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038; --grid:#252930;
+    --c-input:#60a5fa; --c-weight:#fbbf24; --c-bias:#a78bfa; --c-output:#34d399; --c-target:#22d3ee;
+    --c-error:#f87171; --c-slope:#f472b6; --c-signal:#fcd34d;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038; --grid:#252930;
+  --c-input:#60a5fa; --c-weight:#fbbf24; --c-bias:#a78bfa; --c-output:#34d399; --c-target:#22d3ee;
+  --c-error:#f87171; --c-slope:#f472b6; --c-signal:#fcd34d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+header.hero{padding:48px 0 22px}
+.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:0 0 12px;letter-spacing:-.025em}
+.hero .lead{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:800px;margin:0 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:9px 16px;align-items:center;scrollbar-width:none}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 12px;border-radius:999px;transition:all .2s}
+nav.toc a:hover{color:var(--text)}
+nav.toc a.active{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border)}
+nav.toc .sp{flex:1}
+section.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:32px;margin:28px 0;box-shadow:var(--shadow)}
+@media(max-width:640px){section.card{padding:20px 14px;border-radius:16px}}
+.eyebrow{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h2{font-size:clamp(24px,3.2vw,32px);margin:4px 0 14px;line-height:1.18;letter-spacing:-.015em}
+p{margin:0 0 14px}
+.theory{max-width:820px}
+.formula{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;margin:14px 0;overflow-x:auto;line-height:1.8}
+.sim{margin-top:20px;border:1px solid var(--border);border-radius:18px;padding:16px;background:var(--surface2)}
+.simhead{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13.5px;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.simhead .dot{width:8px;height:8px;border-radius:50%;background:var(--c-output);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-output) 25%,transparent)}
+canvas.cv{width:100%;display:block;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 22px;margin-top:14px}
+.ctl{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.ctl .lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl output{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:13.5px}
+input[type=range]{width:100%;margin:6px 0}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;transition:transform .08s,background .2s,border-color .2s}
+button:hover{border-color:var(--muted)}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+button.sel{border-color:var(--c-input);box-shadow:inset 0 0 0 1px var(--c-input);font-weight:600}
+button.running{background:var(--c-error);border-color:var(--c-error);color:#fff}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px}
+.ro{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 12px}
+.ro .k{font-size:12px;color:var(--muted)}
+.ro .v{font-size:18px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.3;white-space:nowrap}
+.narr{margin-top:12px;padding:11px 14px;border-left:4px solid var(--c-signal);background:var(--surface);border-radius:8px;font-size:14.5px;min-height:48px}
+.narr.good{border-left-color:var(--c-output)}
+.narr.bad{border-left-color:var(--c-error)}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:12px 0 46px}
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="სექციები">
+  <div class="wrap">
+    <a href="../study_guide.html">← კონსპექტი</a>
+    <a href="#s1">1 · კორელაცია (r) და U-მახე</a>
+    <a href="#s2">2 · ტყუპების ნიშნის შეცვლა &amp; VIF</a>
+    <a href="#s3">3 · Bias-Variance ტრეიდოფი</a>
+    <span class="sp"></span>
+    <button id="themeBtn" title="თემის გადართვა">◐ თემა</button>
+  </div>
+</nav>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">X კვირა · ინტერაქციული სიმულატორი</div>
+  <h1>კორელაცია და მულტიკოლინეარობა:<br>რა ხდება, როცა ორი სვეტი ერთსა და იმავეს ამბობს.</h1>
+  <p class="lead">პერსონის კორელაციის U-მახე (r = 0 არ ნიშნავს დამოუკიდებლობას!), ტყუპი სვეტების გამო კოეფიციენტების ნიშნის გადატრიალება/ხტუნვა და Bias-Variance ოქროს შუალედი.</p>
+  <div class="chips">
+    <span class="chip"><i style="background:var(--c-input)"></i>მონაცემები / Bias²</span>
+    <span class="chip"><i style="background:var(--c-weight)"></i>წონა w₁ / ტრენდი</span>
+    <span class="chip"><i style="background:var(--c-error)"></i>ტყუპი w₂ / Variance</span>
+    <span class="chip"><i style="background:var(--c-output)"></i>Sweet Spot / სტაბილური</span>
+  </div>
+</header>
+
+<!-- ============ SECTION 1: PEARSON CORRELATION & U-TRAP ============ -->
+<section class="card" id="s1">
+  <div class="eyebrow">ნაწილი 1</div>
+  <h2>პერსონის კორელაცია (r) და „ნულოვანი კორელაციის“ U-მახე</h2>
+  <div class="theory">
+    <p>პერსონის კორელაცია <b>r ∈ [-1, +1]</b> ზომავს მხოლოდ <b>სწორ წრფივ</b> კავშირს ორ ცვლადს შორის. დააკვირდით, როგორ იცვლება წერტილების ღრუბელი r-ის ცვლილებისას — და შემდეგ დააჭირეთ ღილაკს <b>„r = 0.00 U-მახე (y = x²)“</b>: კავშირი 100%-იანია, მაგრამ r მაინც ნულია!</p>
+    <div class="formula">r = Σ(xᵢ - x̄)(yᵢ - ȳ) / √(Σ(xᵢ - x̄)² Σ(yᵢ - ȳ)²) &nbsp;|&nbsp; დაფა: x=[-1,0,1], y=[1,0,1] ⇒ r = 0.00!</div>
+  </div>
+
+  <div class="sim">
+    <div class="simhead"><span class="dot"></span>შეცვალე კორელაცია r ან აირჩიე პარაბოლური U-მახე</div>
+    <canvas id="corrCanvas" class="cv" style="height:340px"></canvas>
+    <div class="controls">
+      <div class="ctl">
+        <div class="lbl"><span>სამიზნე კორელაცია (r)</span><output id="rTargetOut">+0.85</output></div>
+        <input id="rTarget" type="range" min="-0.99" max="0.99" step="0.01" value="0.85">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button data-r-mode="pos" class="sel">📈 +0.95 (ერთსა და იმავეს ამბობს)</button>
+      <button data-r-mode="neg">📉 -0.90 (საპირისპირო ტყუპი)</button>
+      <button data-r-mode="zero">⚪ 0.00 (წმინდა ხმაური)</button>
+      <button data-r-mode="utrap">⚠️ 0.00 U-მახე (y = x²!)</button>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">გაზომილი Pearson r</div><div class="v" id="roCorrR">+0.850</div></div>
+      <div class="ro"><div class="k">R² (წრფივი წილი)</div><div class="v" id="roCorrR2">0.72</div></div>
+      <div class="ro"><div class="k">კავშირის ხასიათი</div><div class="v" id="roCorrType" style="font-size:15px">ძლიერი წრფივი</div></div>
+    </div>
+    <div class="narr" id="corrNarr">ძლიერი დადებითი კორელაცია: როცა x იზრდება, y თითქმის წრფივად მიჰყვება.</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 2: MULTICOLLINEARITY & SIGN FLIP ============ -->
+<section class="card" id="s2">
+  <div class="eyebrow">ნაწილი 2</div>
+  <h2>მულტიკოლინეარობა: 20-კგ ყუთის ეფექტი, ნიშნის შეცვლა და VIF</h2>
+  <div class="theory">
+    <p>ნამდვილი ფასია <b>y = 2.0·x₁ + მცირე ხმაური</b> (მეორე სვეტს x₂-ს რეალურად 0 გავლენა აქვს: <code>w₁* = +2.0, w₂* = 0.0</code>). გაზარდეთ <b>r(x₁, x₂)</b> 0.994-მდე და დააჭირეთ <b>„ახალი Train შერჩევა“</b> — ნახეთ, როგორ ვერ ინაწილებენ ტყუპები პასუხისმგებლობას (<i>20-კგ ყუთივით: <code>w₁ + w₂ ≈ 2</code></i>), ხტუნაობენ 15 სხვადასხვა შერჩევაზე და იცვლიან ნიშანს!</p>
+    <div class="formula">VIF_j = 1 / (1 - R_j²) &nbsp;|&nbsp; R²=0 ⇒ VIF=1 | R²=0.90 ⇒ VIF=10 | R²=0.995 ⇒ VIF=100+</div>
+  </div>
+
+  <div class="sim">
+    <div class="simhead"><span class="dot"></span>მარცხნივ: 15 სხვადასხვა სასწავლო შერჩევაზე წონების ხტუნვა &nbsp;|&nbsp; მარჯვნივ: მიმდინარე წონები w₁ და w₂</div>
+    <canvas id="mcCanvas" class="cv" style="height:370px"></canvas>
+    <div class="controls">
+      <div class="ctl">
+        <div class="lbl"><span>ტყუპობის ხარისხი r(x₁, x₂)</span><output id="mcROut">0.990</output></div>
+        <input id="mcR" type="range" min="0.00" max="0.996" step="0.002" value="0.990">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="mcSampleBtn">🎲 ახალი Train შერჩევა</button>
+      <button id="mcAnimBtn">▶ 12 შერჩევის ანიმაცია</button>
+      <button data-mc-r="0.00">r = 0.00 (სუფთა)</button>
+      <button data-mc-r="0.85">r = 0.85 (სახიფათო)</button>
+      <button data-mc-r="0.994" class="sel">r = 0.994 (კატასტროფა)</button>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">კორელაცია r(x₁, x₂)</div><div class="v" id="roMcR">0.990</div></div>
+      <div class="ro"><div class="k">VIF (გაბერვის ფაქტორი)</div><div class="v" id="roMcVif">50.3</div></div>
+      <div class="ro"><div class="k">ნაპოვნი წონა w₁</div><div class="v" id="roMcW1">+2.00</div></div>
+      <div class="ro"><div class="k">ნაპოვნი წონა w₂</div><div class="v" id="roMcW2">+0.00</div></div>
+      <div class="ro"><div class="k">ჯამი (w₁ + w₂)</div><div class="v" id="roMcSum">+2.00</div></div>
+    </div>
+    <div class="narr" id="mcNarr">დააწექი „ახალ Train შერჩევას“ და ნახე, როგორ იცვლიან ნიშანს (w₁, w₂) თითქმის იდენტურ მონაცემებზეც კი!</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 3: BIAS-VARIANCE TRADEOFF ============ -->
+<section class="card" id="s3">
+  <div class="eyebrow">ნაწილი 3</div>
+  <h2>Bias-Variance ტრეიდოფი: სად არის ოქროს შუალედი?</h2>
+  <div class="theory">
+    <p>მარტივი მოდელი (პატარა სირთულე / <code>deg=1</code>) ყოველ შერჩევაზე მყარია, მაგრამ მრუდს ვერ ეწევა (<b>High Bias</b>). ზედმეტად რთული ან მულტიკოლინეარული მოდელი (<code>deg=7–8</code>) Train წერტილებს იზეპირებს, მაგრამ ყოველ ახალ სასწავლო შერჩევაზე ფართხალებს (<b>High Variance</b>). გაამოძრავეთ სირთულის სლაიდერი და იპოვეთ U-სებრი Test შეცდომის მინიმუმი!</p>
+    <div class="formula">Total Error = Bias² (სიჯიუტე) + Variance (მერყეობა) + σ² (ხმაური) &nbsp;|&nbsp; Sweet Spot ≈ degree 2–3</div>
+  </div>
+
+  <div class="sim">
+    <div class="simhead"><span class="dot"></span>მარცხნივ: 14 სხვადასხვა შერჩევის მრუდი &nbsp;|&nbsp; მარჯვნივ: Bias² + Variance = Total Test MSE</div>
+    <canvas id="bvCanvas" class="cv" style="height:360px"></canvas>
+    <div class="controls">
+      <div class="ctl">
+        <div class="lbl"><span>პოლინომის ხარისხი (Model Complexity)</span><output id="bvDegOut">2</output></div>
+        <input id="bvDeg" type="range" min="1" max="8" step="1" value="2">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button data-bv-d="1">deg = 1 (High Bias)</button>
+      <button data-bv-d="2" class="sel">deg = 2 (Sweet Spot ✔)</button>
+      <button data-bv-d="7">deg = 7 (High Variance 💥)</button>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">ხარისხი (Degree)</div><div class="v" id="roBvD">2</div></div>
+      <div class="ro"><div class="k">Bias² (სიჯიუტე)</div><div class="v" id="roBvBias">0.08</div></div>
+      <div class="ro"><div class="k">Variance (მერყეობა)</div><div class="v" id="roBvVar">0.21</div></div>
+      <div class="ro"><div class="k">Test MSE (ჯამი)</div><div class="v" id="roBvTot">0.29</div></div>
+    </div>
+    <div class="narr good" id="bvNarr">🎯 Sweet Spot (deg=2): მრუდები ზუსტად მიჰყვებიან ნამდვილ პარაბოლას და მერყეობაც დაბალია!</div>
+  </div>
+</section>
+
+<footer>BTU • ხელოვნური ინტელექტი და მანქანური სწავლების საწყისები • X კვირა (კორელაცია, მულტიკოლინეარობა &amp; Feature Selection)</footer>
+</div>
+
+<script>
+const root = document.documentElement;
+const themeBtn = document.getElementById('themeBtn');
+function cs(v){ return getComputedStyle(root).getPropertyValue(v).trim(); }
+function syncHiDpi(canvas, heightCss){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(300, Math.round(rect.width));
+  const h = heightCss || Math.round(rect.height);
+  if(canvas.width !== w * dpr || canvas.height !== h * dpr){
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {ctx, w, h};
+}
+function mulberry32(a){
+  return function(){
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randn(rng){
+  const u1 = Math.max(1e-7, rng()), u2 = rng();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+function pearson(xs, ys){
+  const n = xs.length;
+  const mx = xs.reduce((a,b)=>a+b,0)/n, my = ys.reduce((a,b)=>a+b,0)/n;
+  let num=0, dx2=0, dy2=0;
+  for(let i=0;i<n;i++){
+    const dx = xs[i]-mx, dy = ys[i]-my;
+    num += dx*dy; dx2 += dx*dx; dy2 += dy*dy;
+  }
+  return num / Math.max(Math.sqrt(dx2*dy2), 1e-12);
+}
+
+themeBtn.addEventListener('click', ()=>{
+  const cur = root.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  root.setAttribute('data-theme', next);
+  drawCorr(); drawMc(); drawBv();
+});
+
+// ======================== SECTION 1: CORRELATION & U-TRAP ========================
+const corrCv = document.getElementById('corrCanvas');
+const rSlider = document.getElementById('rTarget');
+const rTargetOut = document.getElementById('rTargetOut');
+const corrBtns = document.querySelectorAll('[data-r-mode]');
+let corrMode = 'slider';
+
+// Pre-generate base normal pairs for smooth deterministic jitter-free sliding
+const baseRng = mulberry32(101);
+const z1Base = Array.from({length: 60}, ()=>randn(baseRng));
+const z2Base = Array.from({length: 60}, ()=>randn(baseRng));
+// Orthogonalize z2 against z1 so exact r control works smoothly
+(function(){
+  const r0 = pearson(z1Base, z2Base);
+  const s1 = Math.sqrt(z1Base.reduce((s,v)=>s+v*v,0)/z1Base.length);
+  for(let i=0;i<z2Base.length;i++) z2Base[i] = z2Base[i] - r0 * z1Base[i];
+  const m2 = z2Base.reduce((s,v)=>s+v,0)/z2Base.length;
+  const s2 = Math.sqrt(z2Base.reduce((s,v)=>s+(v-m2)*(v-m2),0)/z2Base.length);
+  const m1 = z1Base.reduce((s,v)=>s+v,0)/z1Base.length;
+  for(let i=0;i<z1Base.length;i++){ z1Base[i]=(z1Base[i]-m1)/s1; z2Base[i]=(z2Base[i]-m2)/s2; }
+})();
+
+function drawCorr(){
+  const {ctx, w, h} = syncHiDpi(corrCv, 340);
+  let xs = [], ys = [];
+  const targetR = +rSlider.value;
+  rTargetOut.textContent = corrMode === 'utrap' ? '0.00 (y=x²)' : (targetR>=0?'+':'') + targetR.toFixed(2);
+
+  if(corrMode === 'utrap'){
+    const ur = mulberry32(77);
+    for(let i=0;i<55;i++){
+      const x = -2.2 + (i/54)*4.4;
+      xs.push(x);
+      ys.push((x*x - 1.6)/1.2 + randn(ur)*0.08);
+    }
+  } else {
+    for(let i=0;i<z1Base.length;i++){
+      xs.push(z1Base[i]);
+      ys.push(targetR * z1Base[i] + Math.sqrt(Math.max(0, 1 - targetR*targetR)) * z2Base[i]);
+    }
+  }
+
+  const rMeas = pearson(xs, ys);
+  const r2 = rMeas * rMeas;
+
+  document.getElementById('roCorrR').textContent = (rMeas>=0?'+':'') + rMeas.toFixed(3);
+  document.getElementById('roCorrR2').textContent = r2.toFixed(2);
+  const typeEl = document.getElementById('roCorrType');
+  if(corrMode === 'utrap') typeEl.textContent = 'არაწრფივი U!';
+  else if(Math.abs(rMeas) >= 0.7) typeEl.textContent = 'ძლიერი წრფივი';
+  else if(Math.abs(rMeas) >= 0.3) typeEl.textContent = 'ზომიერი';
+  else typeEl.textContent = 'წრფივი არ ჩანს';
+
+  const narr = document.getElementById('corrNarr');
+  if(corrMode === 'utrap'){
+    narr.className = 'narr bad';
+    narr.textContent = '⚠️ U-მახე! y ზუსტად დამოკიდებულია x-ზე (y = x²), მაგრამ მარცხენა (-2) და მარჯვენა (+2) ფრთები აბათილებენ ერთმანეთს და Pearson r ≈ 0-ს აჩვენებს!';
+  } else if(Math.abs(rMeas) >= 0.85){
+    narr.className = 'narr bad';
+    narr.textContent = `🚨 მაღალი კორელაცია (|r|=${Math.abs(rMeas).toFixed(2)}): თუ ეს ორი X სვეტია, ისინი თითქმის ერთსა და იმავეს ამბობენ!`;
+  } else {
+    narr.className = 'narr good';
+    narr.textContent = '✅ ზომიერი ან სუსტი წრფივი კავშირი: ორივე სვეტი დამოუკიდებელ ინფორმაციას ატარებს.';
+  }
+
+  ctx.clearRect(0, 0, w, h);
+  const pad = 42;
+  const X = v => pad + ((v + 2.8) / 5.6) * (w - 2*pad);
+  const Y = v => h - pad - ((v + 2.8) / 5.6) * (h - 2*pad);
+
+  ctx.strokeStyle = cs('--grid'); ctx.lineWidth = 1;
+  ctx.beginPath();
+  for(let g=-2; g<=2; g++){
+    ctx.moveTo(X(g), pad); ctx.lineTo(X(g), h-pad);
+    ctx.moveTo(pad, Y(g)); ctx.lineTo(w-pad, Y(g));
+  }
+  ctx.stroke();
+
+  // Regression trendline
+  const mx = xs.reduce((a,b)=>a+b,0)/xs.length, my = ys.reduce((a,b)=>a+b,0)/ys.length;
+  let num=0, den=0;
+  for(let i=0;i<xs.length;i++){ num+=(xs[i]-mx)*(ys[i]-my); den+=(xs[i]-mx)*(xs[i]-mx); }
+  const sl = num / Math.max(den, 1e-9), ic = my - sl*mx;
+  ctx.strokeStyle = corrMode==='utrap' ? cs('--c-error') : cs('--c-weight');
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(X(-2.6), Y(sl*-2.6+ic)); ctx.lineTo(X(2.6), Y(sl*2.6+ic)); ctx.stroke();
+
+  for(let i=0;i<xs.length;i++){
+    ctx.beginPath(); ctx.arc(X(xs[i]), Y(ys[i]), 5.2, 0, Math.PI*2);
+    ctx.fillStyle = cs('--c-input'); ctx.fill();
+    ctx.strokeStyle = cs('--surface'); ctx.lineWidth = 1.4; ctx.stroke();
+  }
+}
+
+rSlider.addEventListener('input', ()=>{
+  corrMode = 'slider';
+  corrBtns.forEach(b=>b.classList.remove('sel'));
+  drawCorr();
+});
+corrBtns.forEach(b=>b.addEventListener('click', ()=>{
+  corrBtns.forEach(o=>o.classList.remove('sel'));
+  b.classList.add('sel');
+  const m = b.dataset.rMode;
+  if(m === 'utrap'){ corrMode = 'utrap'; }
+  else {
+    corrMode = 'slider';
+    rSlider.value = m === 'pos' ? 0.95 : (m === 'neg' ? -0.90 : 0.00);
+  }
+  drawCorr();
+}));
+
+// ======================== SECTION 2: MULTICOLLINEARITY RESAMPLING & SIGN FLIP ========================
+const mcCv = document.getElementById('mcCanvas');
+const mcR = document.getElementById('mcR');
+const mcROut = document.getElementById('mcROut');
+const mcSampleBtn = document.getElementById('mcSampleBtn');
+const mcAnimBtn = document.getElementById('mcAnimBtn');
+const mcBtns = document.querySelectorAll('[data-mc-r]');
+
+let mcSeed = 1;
+let mcAnimTimer = null;
+
+function solve2x2Sample(rPair, seed){
+  const rng = mulberry32(seed * 997 + 13);
+  const n = 22;
+  const s = Math.sqrt(Math.max(1e-5, 1 - rPair*rPair));
+  let s11=0, s12=0, s22=0, sy1=0, sy2=0;
+  let x1Arr=[], x2Arr=[];
+  for(let i=0;i<n;i++){
+    const x1 = randn(rng);
+    const z = randn(rng);
+    const x2 = rPair * x1 + s * z;
+    // True relationship: y = 2.0 * x1 + 0.32 * noise
+    const y = 2.0 * x1 + 0.32 * randn(rng);
+    x1Arr.push(x1); x2Arr.push(x2);
+    s11 += x1*x1; s12 += x1*x2; s22 += x2*x2;
+    sy1 += x1*y; sy2 += x2*y;
+  }
+  const det = s11*s22 - s12*s12;
+  const w1 = (s22*sy1 - s12*sy2) / Math.max(det, 1e-8);
+  const w2 = (s11*sy2 - s12*sy1) / Math.max(det, 1e-8);
+  return {w1, w2, rMeas: pearson(x1Arr, x2Arr)};
+}
+
+function drawMc(){
+  const {ctx, w, h} = syncHiDpi(mcCv, 370);
+  const rVal = +mcR.value;
+  mcROut.textContent = rVal.toFixed(3);
+  const nBoot = 15;
+  const history = [];
+  for(let k=0; k<nBoot; k++){
+    history.push(solve2x2Sample(rVal, Math.max(1, mcSeed - (nBoot - 1 - k))));
+  }
+  const sol = history[history.length - 1];
+  const vif = 1 / Math.max(1 - rVal*rVal, 1e-4);
+
+  document.getElementById('roMcR').textContent = rVal.toFixed(3);
+  document.getElementById('roMcVif').textContent = vif > 500 ? '>500' : vif.toFixed(1);
+  document.getElementById('roMcW1').textContent = (sol.w1>=0?'+':'') + sol.w1.toFixed(2);
+  document.getElementById('roMcW2').textContent = (sol.w2>=0?'+':'') + sol.w2.toFixed(2);
+  document.getElementById('roMcSum').textContent = ((sol.w1+sol.w2)>=0?'+':'') + (sol.w1+sol.w2).toFixed(2);
+
+  const narr = document.getElementById('mcNarr');
+  if(sol.w1 < 0 || Math.abs(sol.w2) > 0.8){
+    narr.className = 'narr bad';
+    narr.textContent = `💥 ნიშნის შეცვლა / კომპენსაცია! სინამდვილეში w₁*=+2.0 და w₂*=0-ია, მაგრამ მოდელმა გამოიყვანა w₁=${sol.w1.toFixed(2)} და w₂=${sol.w2.toFixed(2)} (ჯამი=${(sol.w1+sol.w2).toFixed(2)} ≈ 2)!`;
+  } else if(rVal > 0.8){
+    narr.className = 'narr';
+    narr.textContent = `⚠️ ტყუპები იწყებენ ჭიდილს (VIF=${vif.toFixed(1)}): დააწექი „ახალ Train შერჩევას“ — წონები შერჩევიდან შერჩევამდე მკვეთრად ხტუნაობენ!`;
+  } else {
+    narr.className = 'narr good';
+    narr.textContent = `✅ სტაბილური მოდელი (VIF=${vif.toFixed(1)}): w₁ მყარად ზის +2.0-თან და w₂ ≈ 0.0-ია ნებისმიერ შერჩევაზე.`;
+  }
+
+  ctx.clearRect(0, 0, w, h);
+  const split = Math.round(w * 0.56);
+
+  // --- LEFT PANEL: 15-BOOTSTRAP INSTABILITY LINE CHART ---
+  const pL = {x:44, y:34, w:split-64, h:h-74};
+  const maxBar = 7.0;
+  const zeroYL = pL.y + pL.h / 2;
+  const Xl = i => pL.x + 14 + (i / (nBoot - 1)) * (pL.w - 28);
+  const Yl = v => zeroYL - (Math.max(-maxBar, Math.min(maxBar, v)) / maxBar) * (pL.h / 2 - 12);
+
+  ctx.fillStyle = cs('--surface2'); ctx.fillRect(pL.x, pL.y, pL.w, pL.h);
+  ctx.strokeStyle = cs('--grid'); ctx.lineWidth = 1; ctx.beginPath();
+  [-4, -2, 0, 2, 4].forEach(g=>{ ctx.moveTo(pL.x, Yl(g)); ctx.lineTo(pL.x+pL.w, Yl(g)); });
+  ctx.stroke();
+
+  ctx.strokeStyle = cs('--border'); ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(pL.x, zeroYL); ctx.lineTo(pL.x+pL.w, zeroYL); ctx.stroke();
+
+  // True w1* = +2.0 and w2* = 0 dashed lines
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = cs('--c-output'); ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(pL.x, Yl(2.0)); ctx.lineTo(pL.x+pL.w, Yl(2.0)); ctx.stroke(); ctx.restore();
+
+  [[s=>s.w1, cs('--c-weight')], [s=>s.w2, cs('--c-error')]].forEach(([fn, col])=>{
+    ctx.beginPath();
+    history.forEach((pt, idx)=>{
+      const px = Xl(idx), py = Yl(fn(pt));
+      if(idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+    history.forEach((pt, idx)=>{
+      ctx.beginPath();
+      ctx.arc(Xl(idx), Yl(fn(pt)), idx === nBoot-1 ? 6 : 3.6, 0, Math.PI*2);
+      ctx.fillStyle = col; ctx.fill();
+      if(idx === nBoot-1){ ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    });
+  });
+
+  ctx.strokeStyle = cs('--border'); ctx.strokeRect(pL.x, pL.y, pL.w, pL.h);
+  ctx.fillStyle = cs('--text'); ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('15 სასწავლო შერჩევა: w₁ (ყვითელი) და w₂ (წითელი)', pL.x, pL.y - 10);
+  ctx.fillStyle = cs('--muted'); ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+  [-4, -2, 0, 2, 4].forEach(g=>ctx.fillText(g, pL.x - 6, Yl(g) + 4));
+  ctx.textAlign = 'left';
+  ctx.fillText('შერჩევის ნომერი (1 → 15)', pL.x + pL.w/2 - 60, pL.y + pL.h + 22);
+
+  // --- RIGHT PANEL: BAR CHART OF CURRENT W1, W2 ---
+  const pR = {x:split + 30, y:34, w:w - split - 52, h:h-74};
+  const ZeroY = pR.y + pR.h/2;
+  const Yb = v => ZeroY - (Math.max(-maxBar, Math.min(maxBar, v))/maxBar)*(pR.h/2 - 12);
+
+  ctx.fillStyle = cs('--surface2'); ctx.fillRect(pR.x, pR.y, pR.w, pR.h);
+  ctx.strokeStyle = cs('--border'); ctx.strokeRect(pR.x, pR.y, pR.w, pR.h);
+  ctx.beginPath(); ctx.moveTo(pR.x, ZeroY); ctx.lineTo(pR.x+pR.w, ZeroY); ctx.stroke();
+
+  // Dashed reference at +2.0 (true w1)
+  ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle = cs('--c-output'); ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(pR.x, Yb(2.0)); ctx.lineTo(pR.x+pR.w, Yb(2.0)); ctx.stroke(); ctx.restore();
+
+  const bw = Math.min(54, pR.w * 0.22);
+  const bx1 = pR.x + pR.w*0.28 - bw/2;
+  const bx2 = pR.x + pR.w*0.72 - bw/2;
+
+  [[bx1, sol.w1, 'w₁ (მთავარი)', cs('--c-weight')], [bx2, sol.w2, 'w₂ (ტყუპი)', cs('--c-error')]].forEach(([bx, val, lbl, col])=>{
+    const yTop = Math.min(ZeroY, Yb(val)), yBot = Math.max(ZeroY, Yb(val));
+    ctx.fillStyle = col;
+    ctx.fillRect(bx, yTop, bw, Math.max(3, yBot - yTop));
+    ctx.fillStyle = cs('--text'); ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+    ctx.fillText((val>=0?'+':'')+val.toFixed(2), bx+bw/2, val>=0 ? yTop-7 : yBot+15);
+    ctx.font = '12px sans-serif'; ctx.fillStyle = cs('--muted');
+    ctx.fillText(lbl, bx+bw/2, pR.y+pR.h+22);
+  });
+  ctx.textAlign = 'left';
+  ctx.fillStyle = cs('--text'); ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('კოეფიციენტები (მწვანე ხაზი = ჭეშმარიტი w₁*=+2)', pR.x, pR.y - 10);
+}
+
+mcR.addEventListener('input', ()=>{
+  mcBtns.forEach(b=>b.classList.remove('sel'));
+  drawMc();
+});
+mcBtns.forEach(b=>b.addEventListener('click', ()=>{
+  mcBtns.forEach(o=>o.classList.remove('sel'));
+  b.classList.add('sel');
+  mcR.value = b.dataset.mcR;
+  drawMc();
+}));
+mcSampleBtn.addEventListener('click', ()=>{ mcSeed++; drawMc(); });
+mcAnimBtn.addEventListener('click', ()=>{
+  if(mcAnimTimer){ clearInterval(mcAnimTimer); mcAnimTimer=null; mcAnimBtn.textContent='▶ 12 შერჩევის ანიმაცია'; mcAnimBtn.classList.remove('running'); return; }
+  let count = 0;
+  mcAnimBtn.textContent = '⏸ პაუზა'; mcAnimBtn.classList.add('running');
+  mcAnimTimer = setInterval(()=>{
+    mcSeed++; drawMc(); count++;
+    if(count >= 12){ clearInterval(mcAnimTimer); mcAnimTimer=null; mcAnimBtn.textContent='▶ 12 შერჩევის ანიმაცია'; mcAnimBtn.classList.remove('running'); }
+  }, 420);
+});
+
+// ======================== SECTION 3: BIAS-VARIANCE TRADEOFF ========================
+const bvCv = document.getElementById('bvCanvas');
+const bvDeg = document.getElementById('bvDeg');
+const bvDegOut = document.getElementById('bvDegOut');
+const bvBtns = document.querySelectorAll('[data-bv-d]');
+
+// Fit degree d polynomial on small dataset with tiny ridge 1e-6 for numerical stability
+function fitPoly(xs, ys, deg){
+  const m = deg + 1, n = xs.length;
+  const XtX = Array.from({length:m}, ()=>Array(m).fill(0));
+  const XtY = Array(m).fill(0);
+  for(let i=0;i<n;i++){
+    const phi = [1];
+    for(let j=1;j<m;j++) phi.push(phi[j-1]*xs[i]);
+    for(let r=0;r<m;r++){
+      XtY[r] += phi[r]*ys[i];
+      for(let c=0;c<m;c++) XtX[r][c] += phi[r]*phi[c];
+    }
+  }
+  for(let r=0;r<m;r++) XtX[r][r] += 1e-6;
+  // Gaussian elimination
+  const A = XtX.map((row,i)=>[...row, XtY[i]]);
+  for(let i=0;i<m;i++){
+    let piv = i;
+    for(let r=i+1;r<m;r++) if(Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    [A[i], A[piv]] = [A[piv], A[i]];
+    const d = A[i][i] || 1e-9;
+    for(let c=i;c<=m;c++) A[i][c] /= d;
+    for(let r=0;r<m;r++) if(r!==i){
+      const f = A[r][i];
+      for(let c=i;c<=m;c++) A[r][c] -= f*A[i][c];
+    }
+  }
+  return A.map(row=>row[m]);
+}
+function evalPoly(coef, x){
+  let s=0, p=1;
+  for(let j=0;j<coef.length;j++){ s+=coef[j]*p; p*=x; }
+  return s;
+}
+
+const fTrue = x => 0.45 * x * x - 0.35 * x - 0.4;
+const bvEvalGrid = Array.from({length:41}, (_,i)=> -1.8 + (i/40)*3.6);
+// Precompute 14 resampled datasets and summary Bias^2 / Variance for deg=1..8
+const bvStats = [];
+const bvCurves = {};
+(function(){
+  const nPts = 18;
+  const bootSets = [];
+  for(let b=0;b<14;b++){
+    const rng = mulberry32(300 + b*37);
+    const xs = [], ys = [];
+    for(let i=0;i<nPts;i++){
+      const x = -1.75 + (i/(nPts-1))*3.5 + (rng()-0.5)*0.18;
+      xs.push(x); ys.push(fTrue(x) + randn(rng)*0.42);
+    }
+    bootSets.push({xs, ys});
+  }
+  for(let deg=1; deg<=8; deg++){
+    const coefs = bootSets.map(s=>fitPoly(s.xs, s.ys, deg));
+    bvCurves[deg] = {bootSets, coefs};
+    let biasSum = 0, varSum = 0;
+    bvEvalGrid.forEach(xg=>{
+      const preds = coefs.map(c=>Math.max(-6, Math.min(6, evalPoly(c, xg))));
+      const meanP = preds.reduce((a,b)=>a+b,0)/preds.length;
+      biasSum += (meanP - fTrue(xg))**2;
+      varSum += preds.reduce((a,p)=>a+(p-meanP)**2,0)/preds.length;
+    });
+    const bias2 = biasSum / bvEvalGrid.length;
+    const variance = varSum / bvEvalGrid.length;
+    bvStats.push({deg, bias2, variance, total: bias2 + variance});
+  }
+})();
+
+function drawBv(){
+  const {ctx, w, h} = syncHiDpi(bvCv, 360);
+  const deg = +bvDeg.value;
+  bvDegOut.textContent = deg;
+  const st = bvStats[deg - 1];
+  document.getElementById('roBvD').textContent = deg;
+  document.getElementById('roBvBias').textContent = st.bias2.toFixed(2);
+  document.getElementById('roBvVar').textContent = st.variance.toFixed(2);
+  document.getElementById('roBvTot').textContent = st.total.toFixed(2);
+
+  const narr = document.getElementById('bvNarr');
+  if(deg === 1){
+    narr.className = 'narr';
+    narr.textContent = '🐢 High Bias (ნაკლებ-სწავლა): 14-ვე წრფე თითქმის ერთნაირია (დაბალი Variance), მაგრამ სწორი სახაზავი მრუდ პარაბოლას ვერ მისდევს!';
+  } else if(deg >= 5){
+    narr.className = 'narr bad';
+    narr.textContent = `💥 High Variance (გადავარჯიშება, deg=${deg}): ყოველ ახალ Train შერჩევაზე წირები გიჟივით ფართხალებენ კიდეებზე — Variance გაიზარდა!`;
+  } else {
+    narr.className = 'narr good';
+    narr.textContent = `🎯 Sweet Spot (deg=${deg}): ოქროს შუალედი! Bias² და Variance ორივე მინიმალურ ზონაშია.`;
+  }
+
+  ctx.clearRect(0, 0, w, h);
+  const split = Math.round(w * 0.56);
+
+  // LEFT: Resampled curves
+  const pL = {x:42, y:34, w:split-62, h:h-72};
+  const Xl = x => pL.x + ((x+2.0)/4.0)*pL.w;
+  const Yl = y => pL.y + pL.h - ((y+2.0)/4.2)*pL.h;
+  ctx.save(); ctx.beginPath(); ctx.rect(pL.x, pL.y, pL.w, pL.h); ctx.clip();
+  ctx.fillStyle = cs('--surface2'); ctx.fillRect(pL.x, pL.y, pL.w, pL.h);
+
+  const curveColor = deg === 1 ? cs('--c-input') : (deg >= 5 ? cs('--c-error') : cs('--c-output'));
+  bvCurves[deg].coefs.forEach(c=>{
+    ctx.beginPath();
+    bvEvalGrid.forEach((xg, i)=>{
+      const yg = evalPoly(c, xg);
+      if(i===0) ctx.moveTo(Xl(xg), Yl(yg)); else ctx.lineTo(Xl(xg), Yl(yg));
+    });
+    ctx.strokeStyle = curveColor; ctx.globalAlpha = 0.36; ctx.lineWidth = 1.6; ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // Sample points from first dataset
+  const s0 = bvCurves[deg].bootSets[0];
+  for(let i=0;i<s0.xs.length;i++){
+    ctx.beginPath(); ctx.arc(Xl(s0.xs[i]), Yl(s0.ys[i]), 3.8, 0, Math.PI*2);
+    ctx.fillStyle = cs('--muted'); ctx.fill();
+  }
+  // True function dashed
+  ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle = cs('--text'); ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  bvEvalGrid.forEach((xg,i)=>{ if(i===0) ctx.moveTo(Xl(xg), Yl(fTrue(xg))); else ctx.lineTo(Xl(xg), Yl(fTrue(xg))); });
+  ctx.stroke(); ctx.restore();
+  ctx.restore();
+  ctx.strokeStyle = cs('--border'); ctx.strokeRect(pL.x, pL.y, pL.w, pL.h);
+  ctx.fillStyle = cs('--text'); ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`14 შერჩევის წირი (ხარისხი = ${deg}) | წყვეტილი = სიმართლე`, pL.x, pL.y - 10);
+
+  // RIGHT: Bias^2, Variance, Total MSE curves across deg 1..8
+  const pR = {x:split+34, y:34, w:w-split-54, h:h-72};
+  const maxE = Math.min(2.2, Math.max(0.8, ...bvStats.map(s=>Math.min(2.1, s.total))));
+  const Xr = d => pR.x + ((d-1)/7)*(pR.w-16) + 8;
+  const Yr = e => pR.y + pR.h - (Math.min(maxE, e)/maxE)*(pR.h-14) - 6;
+
+  ctx.fillStyle = cs('--surface2'); ctx.fillRect(pR.x, pR.y, pR.w, pR.h);
+  ctx.strokeStyle = cs('--border'); ctx.strokeRect(pR.x, pR.y, pR.w, pR.h);
+
+  // Selected degree vertical marker
+  ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle = cs('--c-weight'); ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(Xr(deg), pR.y); ctx.lineTo(Xr(deg), pR.y+pR.h); ctx.stroke(); ctx.restore();
+
+  [[s=>s.bias2, cs('--c-input'), 'Bias²'], [s=>s.variance, cs('--c-error'), 'Variance'], [s=>s.total, cs('--text'), 'Test MSE']].forEach(([fn, col])=>{
+    ctx.beginPath();
+    bvStats.forEach((s,i)=>{
+      const x=Xr(s.deg), y=Yr(fn(s));
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.stroke();
+    bvStats.forEach(s=>{
+      ctx.beginPath(); ctx.arc(Xr(s.deg), Yr(fn(s)), s.deg===deg?5:3, 0, Math.PI*2);
+      ctx.fillStyle = col; ctx.fill();
+    });
+  });
+
+  ctx.fillStyle = cs('--muted'); ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  for(let d=1; d<=8; d++) ctx.fillText(d, Xr(d), pR.y+pR.h+18);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = cs('--text'); ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('სირთულე vs შეცდომა (ლურჯი=Bias², წითელი=Var)', pR.x, pR.y - 10);
+}
+
+bvDeg.addEventListener('input', ()=>{
+  bvBtns.forEach(b=>b.classList.remove('sel'));
+  drawBv();
+});
+bvBtns.forEach(b=>b.addEventListener('click', ()=>{
+  bvBtns.forEach(o=>o.classList.remove('sel'));
+  b.classList.add('sel');
+  bvDeg.value = b.dataset.bvD;
+  drawBv();
+}));
+
+window.addEventListener('resize', ()=>{ drawCorr(); drawMc(); drawBv(); });
+drawCorr(); drawMc(); drawBv();
+</script>
+</body>
+</html>

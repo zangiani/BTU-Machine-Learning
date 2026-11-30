@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XI კვირა: რეგულარიზაცია — Ridge (L2) და Lasso (L1) სიმულატორი</title>
+<style>
+:root{
+  --bg:#f6f6f2; --surface:#ffffff; --surface2:#f2f2ed; --text:#1b1d22; --muted:#5d626d; --border:#e1e1da; --grid:#ecece5;
+  --c-input:#2563eb; --c-weight:#d97706; --c-bias:#7c3aed; --c-output:#059669; --c-target:#0e7490;
+  --c-error:#dc2626; --c-signal:#f59e0b;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038; --grid:#252930;
+    --c-input:#60a5fa; --c-weight:#fbbf24; --c-bias:#a78bfa; --c-output:#34d399; --c-target:#22d3ee;
+    --c-error:#f87171; --c-signal:#fcd34d;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038; --grid:#252930;
+  --c-input:#60a5fa; --c-weight:#fbbf24; --c-bias:#a78bfa; --c-output:#34d399; --c-target:#22d3ee;
+  --c-error:#f87171; --c-signal:#fcd34d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+header.hero{padding:44px 0 20px}
+.hero h1{font-size:clamp(28px,4.6vw,44px);line-height:1.14;margin:0 0 12px;letter-spacing:-.025em}
+.hero .lead{font-size:clamp(16px,2vw,18.5px);color:var(--muted);max-width:820px;margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:9px 16px;align-items:center;scrollbar-width:none}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 12px;border-radius:999px;transition:all .2s}
+nav.toc a:hover{color:var(--text)}
+nav.toc .sp{flex:1}
+section.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:30px;margin:26px 0;box-shadow:var(--shadow)}
+@media(max-width:640px){section.card{padding:18px 14px;border-radius:16px}}
+.eyebrow{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h2{font-size:clamp(22px,3vw,30px);margin:4px 0 12px;line-height:1.2}
+p{margin:0 0 12px}
+.formula{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;margin:12px 0;overflow-x:auto}
+.sim{margin-top:18px;border:1px solid var(--border);border-radius:18px;padding:16px;background:var(--surface2)}
+.simhead{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.simhead .dot{width:8px;height:8px;border-radius:50%;background:var(--c-output);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-output) 25%,transparent)}
+canvas.cv{width:100%;display:block;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 22px;margin-top:14px}
+.ctl{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.ctl .lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl output{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:13.5px}
+input[type=range]{width:100%;margin:6px 0}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+button{font:inherit;font-size:13.5px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 13px;border-radius:10px;cursor:pointer;transition:background .2s,border-color .2s}
+button:hover{border-color:var(--muted)}
+button.sel{border-color:var(--c-input);box-shadow:inset 0 0 0 1px var(--c-input);font-weight:600}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:14px}
+.ro{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 12px}
+.ro .k{font-size:12px;color:var(--muted)}
+.ro .v{font-size:17px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.35}
+.narr{margin-top:12px;padding:11px 14px;border-left:4px solid var(--c-signal);background:var(--surface);border-radius:8px;font-size:14.5px}
+.narr.good{border-left-color:var(--c-output)}
+.narr.bad{border-left-color:var(--c-error)}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:12px 0 42px}
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="სექციები">
+  <div class="wrap">
+    <a href="../study_guide.html">← კონსპექტი</a>
+    <a href="#s1">1 · წრე (L2) vs რომბი (L1)</a>
+    <a href="#s2">2 · X კვირის 4 ბინის გადარჩენა</a>
+    <a href="#s3">3 · კოეფიციენტების ტრაექტორიები &amp; α</a>
+    <span class="sp"></span>
+    <button id="themeBtn" type="button">◐ თემა</button>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">BTU · ხელოვნური ინტელექტი და მანქანური სწავლების საწყისები · კვირა XI</div>
+    <h1>რეგულარიზაცია: Ridge (L2) და Lasso (L1)</h1>
+    <p class="lead">როგორ შევაკავოთ მოდელი, რომ ზედმეტად არ გაითამამდეს? დააკვირდით ცოცხლად, რატომ აპატარავებს <b>Ridge</b> ყველა წონას რბილად და თანაბრად, რატომ ანულებს <b>Lasso</b> ზედმეტ სვეტებს ზუსტად ნულამდე და როგორ პოულობს კროს-ვალიდაცია იდეალურ <code>alpha</code>-ს.</p>
+    <div class="chips">
+      <span class="chip"><i style="background:var(--c-input)"></i>Ridge (L2): MSE + α·Σw²</span>
+      <span class="chip"><i style="background:var(--c-error)"></i>Lasso (L1): MSE + α·Σ|w|</span>
+      <span class="chip"><i style="background:var(--c-output)"></i>GridSearchCV Sweet Spot</span>
+    </div>
+  </header>
+
+  <!-- SECTION 1: CIRCLE VS DIAMOND -->
+  <section id="s1" class="card">
+    <div class="eyebrow">ნაწილი 1 · გეომეტრიული ინტუიცია</div>
+    <h2>რატომ ანულებს Lasso (|w|) და არ ანულებს Ridge (w²)?</h2>
+    <p>წარმოიდგინეთ, მოდელს მივეცით წონების „ბიუჯეტი“ <code>B</code>. <b>Ridge (L2)</b> ქმნის მრგვალ ბიუჯეტს (<code>w₁² + w₂² ≤ B²</code>), რომელსაც კუთხეები არ აქვს — MSE-ს ელიფსი მას თითქმის ყოველთვის გვერდზე ეხება (<code>w₁ ≠ 0, w₂ ≠ 0</code>). <b>Lasso (L1)</b> კი ქმნის წვეტიან <b>რომბს</b> (<code>|w₁| + |w₂| ≤ B</code>), რომლის წვეროები ზუსტად ღერძებზე ზის — ელიფსი ეჯახება კუთხეს და სუსტი სვეტი ხდება <b>ზუსტად <code>0.00</code></b>!</p>
+    <div class="sim">
+      <div class="simhead"><span class="dot"></span>2D წონების სივრცე: MSE კონტურები და ბიუჯეტის არე</div>
+      <canvas id="cv1" class="cv" height="320"></canvas>
+      <div class="btnrow">
+        <button type="button" class="sel" data-norm="l1">Lasso — L1 რომბი (|w₁| + |w₂| ≤ B)</button>
+        <button type="button" data-norm="l2">Ridge — L2 წრე (w₁² + w₂² ≤ B²)</button>
+        <span style="flex:1"></span>
+        <button type="button" class="sel" data-target="weak2">სუსტი მე-2 სვეტი (w* = 1.8, 0.45)</button>
+        <button type="button" data-target="both">ორივე ძლიერი (w* = 1.4, 1.2)</button>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <div class="lbl"><span>ბიუჯეტი B (პატარა B = დიდი α ჯარიმა)</span><output id="outB">1.20</output></div>
+          <input id="slB" type="range" min="0.35" max="2.50" step="0.05" value="1.20">
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="ro"><div class="k">უჯარიმო OLS (w₁*, w₂*)</div><div class="v" id="ro1Ols">(+1.80, +0.45)</div></div>
+        <div class="ro"><div class="k">შეკავებული წონა w₁</div><div class="v" id="ro1W1">+1.20</div></div>
+        <div class="ro"><div class="k">შეკავებული წონა w₂</div><div class="v" id="ro1W2">0.00</div></div>
+        <div class="ro"><div class="k">მე-2 სვეტის სტატუსი</div><div class="v" id="ro1Stat">განულდა! (0)</div></div>
+      </div>
+      <div id="narr1" class="narr good"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: 4 APARTMENTS FROM WEEK 10 -->
+  <section id="s2" class="card">
+    <div class="eyebrow">ნაწილი 2 · პირდაპირი ხიდი X კვირიდან</div>
+    <h2>X კვირის 4 ბინა: როგორ შველის Ridge და Lasso ვერანდის $152k აფეთქებას</h2>
+    <p>გახსოვთ ჩვენი 4 ბინა (<code>x₁ = [10,20,30,40]</code> შიდა ფართობი, <code>x₂ = [12,22.5,31.5,42]</code> აივნით, <code>r = 0.9995</code>)? უჯარიმო OLS იღებს საპირისპირო წონებს <code>(-2.00, +4.00)</code> და მცირე ხმაურზე ყირავდება <code>(+6.00, -4.00)</code>-ზე. გაამოძრავეთ <code>alpha</code> და ნახეთ, როგორ ინაწილებს ტვირთს <b>Ridge</b> და როგორ თიშავს ერთ ტყუპს <b>Lasso</b>!</p>
+    <div class="sim">
+      <div class="simhead"><span class="dot"></span>4 ბინის წონები (w₁, w₂) და ვერანდიანი ბინის (50, 65) პროგნოზი</div>
+      <canvas id="cv2" class="cv" height="290"></canvas>
+      <div class="btnrow">
+        <button type="button" class="sel" data-m2="ridge">Ridge (L2 — ტვირთის გაყოფა)</button>
+        <button type="button" data-m2="lasso">Lasso (L1 — ერთი ტყუპის გათიშვა)</button>
+        <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer">
+          <input id="chkAlt" type="checkbox"> მცირე ცვლილება ფასებში (y_alt = [20, 38, 62, 80])
+        </label>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <div class="lbl"><span>ჯარიმის სიმკაცრე (alpha)</span><output id="outA2">10.0</output></div>
+          <input id="slA2" type="range" min="0" max="25" step="0.5" value="10.0">
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="ro"><div class="k">w₁ (შიდა ფართობი)</div><div class="v" id="ro2W1">+0.91</div></div>
+        <div class="ro"><div class="k">w₂ (აივნიანი ფართობი)</div><div class="v" id="ro2W2">+1.04</div></div>
+        <div class="ro"><div class="k">ვერანდის (50, 65) ფასი</div><div class="v" id="ro2Ter">$112.3k</div></div>
+        <div class="ro"><div class="k">4 ბინის Train RMSE</div><div class="v" id="ro2Rmse">0.89k</div></div>
+      </div>
+      <div id="narr2" class="narr good"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: REGULARIZATION PATH & CV SWEET SPOT -->
+  <section id="s3" class="card">
+    <div class="eyebrow">ნაწილი 3 · ტრაექტორიები და GridSearchCV</div>
+    <h2>კოეფიციენტების ტრაექტორიები (Regularization Path) და Sweet Spot</h2>
+    <p>როცა ჯარიმა <code>alpha</code> იზრდება მარცხნიდან მარჯვნივ (<code>log₁₀(α)</code> შკალით), <b>Ridge</b>-ში ყველა სვეტი რბილად მიდის ნულისკენ, <b>Lasso</b>-ში კი ხმაურისა და დუბლირებული სვეტები სათითაოდ ეჯახებიან <code>0</code>-ის ხაზს და ითიშებიან. მარჯვენა მრუდი აჩვენებს 5-Fold კროს-ვალიდაციის შეცდომას (Sweet Spot).</p>
+    <div class="sim">
+      <div class="simhead"><span class="dot"></span>მარცხნივ: კოეფიციენტების გზა · მარჯვნივ: 5-Fold CV შეცდომა</div>
+      <canvas id="cv3" class="cv" height="310"></canvas>
+      <div class="btnrow">
+        <button type="button" class="sel" data-p3="lasso">Lasso (L1) ტრაექტორია</button>
+        <button type="button" data-p3="ridge">Ridge (L2) ტრაექტორია</button>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <div class="lbl"><span>ჯარიმის სიმკაცრე — მარცხნივ სუსტი, მარჯვნივ მკაცრი log₁₀(α)</span><output id="outLogA">-0.80 (α = 0.16)</output></div>
+          <input id="slLogA" type="range" min="-2.5" max="1.2" step="0.05" value="-0.80">
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="ro"><div class="k">მიმდინარე alpha</div><div class="v" id="ro3A">0.16</div></div>
+        <div class="ro"><div class="k">აქტიური სვეტები (w ≠ 0)</div><div class="v" id="ro3Act">2 / 5</div></div>
+        <div class="ro"><div class="k">5-Fold CV RMSE</div><div class="v" id="ro3Err">3.04 mpg</div></div>
+        <div class="ro"><div class="k">რეჟიმი (Bias-Variance)</div><div class="v" id="ro3Mode">Sweet Spot ★</div></div>
+      </div>
+      <div id="narr3" class="narr good"></div>
+    </div>
+  </section>
+
+  <footer>BTU · კვირა XI — რეგულარიზაცია: Ridge (L2) &amp; Lasso (L1) · ინტერაქციული სიმულატორი</footer>
+</div>
+
+<script>
+(function(){
+  const root = document.documentElement;
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const cur = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+    drawAll();
+  });
+
+  function cssVar(name){ return getComputedStyle(root).getPropertyValue(name).trim(); }
+  function setupCanvas(cv, hCss){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(260, Math.round(cv.clientWidth));
+    const h = hCss;
+    cv.width = w * dpr; cv.height = h * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return {ctx, w, h};
+  }
+
+  // ================= SECTION 1: L1 DIAMOND VS L2 CIRCLE =================
+  let norm1 = 'l1';
+  let target1 = [1.80, 0.45];
+  const cv1 = document.getElementById('cv1');
+  const slB = document.getElementById('slB');
+
+  function solveConstrained2D(wx, wy, B, mode){
+    // Isotropic/mildly tilted quadratic around (wx, wy): Q(u,v) = 1.0*(u-wx)^2 + 1.3*(v-wy)^2 + 0.35*(u-wx)*(v-wy)
+    function loss(u, v){
+      const du = u - wx, dv = v - wy;
+      return du*du + 1.3*dv*dv + 0.35*du*dv;
+    }
+    const inside = mode === 'l1' ? (Math.abs(wx) + Math.abs(wy) <= B) : (Math.hypot(wx, wy) <= B);
+    if (inside) return [wx, wy, loss(wx, wy)];
+
+    let bestU = 0, bestV = 0, bestL = Infinity;
+    if (mode === 'l2'){
+      for (let k = 0; k < 720; k++){
+        const ang = (k / 720) * Math.PI * 2;
+        const u = B * Math.cos(ang), v = B * Math.sin(ang);
+        const L = loss(u, v);
+        if (L < bestL){ bestL = L; bestU = u; bestV = v; }
+      }
+    } else {
+      // Exact check of all 4 diamond corners + dense boundary points
+      const corners = [[B, 0], [-B, 0], [0, B], [0, -B]];
+      corners.forEach(([u, v]) => {
+        const L = loss(u, v);
+        if (L < bestL){ bestL = L; bestU = u; bestV = v; }
+      });
+      for (let s = 0; s <= 400; s++){
+        const t = s / 400;
+        const segs = [
+          [B*(1-t), B*t], [-B*t, B*(1-t)], [-B*(1-t), -B*t], [B*t, -B*(1-t)]
+        ];
+        segs.forEach(([u, v]) => {
+          const L = loss(u, v);
+          if (L < bestL - 1e-9){ bestL = L; bestU = u; bestV = v; }
+        });
+      }
+      if (Math.abs(bestU) < 0.015) bestU = 0;
+      if (Math.abs(bestV) < 0.015) bestV = 0;
+    }
+    return [bestU, bestV, bestL];
+  }
+
+  function draw1(){
+    const {ctx, w, h} = setupCanvas(cv1, 320);
+    const B = parseFloat(slB.value);
+    document.getElementById('outB').textContent = B.toFixed(2);
+
+    const [wx, wy] = target1;
+    const [optU, optV, optL] = solveConstrained2D(wx, wy, B, norm1);
+
+    ctx.fillStyle = cssVar('--surface');
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.46, cy = h * 0.56;
+    const scale = Math.min(w, h) * 0.175;
+    const X = u => cx + u * scale;
+    const Y = v => cy - v * scale;
+
+    // Grid & axes
+    ctx.strokeStyle = cssVar('--grid'); ctx.lineWidth = 1;
+    for (let g = -2; g <= 2; g++){
+      ctx.beginPath(); ctx.moveTo(X(g), 14); ctx.lineTo(X(g), h - 14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(20, Y(g)); ctx.lineTo(w - 20, Y(g)); ctx.stroke();
+    }
+    ctx.strokeStyle = cssVar('--muted'); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(w - 20, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, 14); ctx.lineTo(cx, h - 14); ctx.stroke();
+
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px sans-serif';
+    ctx.fillText('w₁ (მთავარი სვეტი)', w - 135, cy - 7);
+    ctx.fillText('w₂ (მე-2 სვეტი)', cx + 8, 24);
+
+    // Constraint region
+    ctx.save();
+    ctx.fillStyle = norm1 === 'l1' ? 'rgba(220,38,38,0.13)' : 'rgba(37,99,235,0.13)';
+    ctx.strokeStyle = norm1 === 'l1' ? cssVar('--c-error') : cssVar('--c-input');
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    if (norm1 === 'l2'){
+      ctx.arc(cx, cy, B * scale, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(X(B), Y(0));
+      ctx.lineTo(X(0), Y(B));
+      ctx.lineTo(X(-B), Y(0));
+      ctx.lineTo(X(0), Y(-B));
+      ctx.closePath();
+    }
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // MSE Ellipses around (wx, wy)
+    const levels = [0.18, 0.45, optL, optL + 0.55, optL + 1.25].filter(v => v > 0.02);
+    levels.forEach(lv => {
+      const isTouch = Math.abs(lv - optL) < 1e-6;
+      ctx.strokeStyle = isTouch ? cssVar('--c-signal') : cssVar('--border');
+      ctx.lineWidth = isTouch ? 2.0 : 1.1;
+      ctx.beginPath();
+      for (let k = 0; k <= 180; k++){
+        const t = (k / 180) * Math.PI * 2;
+        // Solve du^2 + 1.3 dv^2 + 0.35 du dv = lv along direction (cos t, sin t)
+        const ct = Math.cos(t), st = Math.sin(t);
+        const q = ct*ct + 1.3*st*st + 0.35*ct*st;
+        const rad = Math.sqrt(lv / q);
+        const px = X(wx + rad * ct), py = Y(wy + rad * st);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+
+    // OLS optimum star
+    ctx.fillStyle = cssVar('--muted');
+    ctx.beginPath(); ctx.arc(X(wx), Y(wy), 5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('OLS w*', X(wx) + 8, Y(wy) - 6);
+
+    // Constrained optimum dot
+    ctx.fillStyle = cssVar('--c-output');
+    ctx.beginPath(); ctx.arc(X(optU), Y(optV), 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    const fmt = v => (Math.abs(v) < 1e-4 ? '0.00' : (v > 0 ? '+' : '') + v.toFixed(2));
+    document.getElementById('ro1Ols').textContent = `(${fmt(wx)}, ${fmt(wy)})`;
+    document.getElementById('ro1W1').textContent = fmt(optU);
+    document.getElementById('ro1W2').textContent = fmt(optV);
+    const isZero = Math.abs(optV) < 1e-4 || Math.abs(optU) < 1e-4;
+    document.getElementById('ro1Stat').textContent = isZero ? 'განულდა! (0.00)' : 'აქტიურია (≠ 0)';
+    document.getElementById('ro1Stat').style.color = isZero ? cssVar('--c-output') : cssVar('--c-input');
+
+    const narr1 = document.getElementById('narr1');
+    if (norm1 === 'l1' && Math.abs(optV) < 1e-4){
+      narr1.className = 'narr good';
+      narr1.innerHTML = '<b>Lasso (L1 რომბი):</b> MSE-ს ყვითელი ელიფსი პირდაპირ დაეჯახა რომბის მარჯვენა წვეტიან კუთხეს ღერძზე — ამიტომ <code>w₂ = 0.00</code> ზუსტად განულდა!';
+    } else if (norm1 === 'l2'){
+      narr1.className = 'narr';
+      narr1.innerHTML = `<b>Ridge (L2 წრე):</b> წრეს კუთხეები არ აქვს — შეხების წერტილში <code>w₂ = ${fmt(optV)}</code> შემცირდა, მაგრამ ნული არ გამხდარა.`;
+    } else {
+      narr1.className = 'narr';
+      narr1.innerHTML = 'ბიუჯეტი საკმარისად დიდია ან ორივე სვეტი ძლიერია — შეამცირეთ ბიუჯეტი B მარცხნივ და ნახეთ, როგორ დაეჯახება წერტილი რომბის კუთხეს!';
+    }
+  }
+
+  document.querySelectorAll('[data-norm]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-norm]').forEach(b => b.classList.toggle('sel', b === btn));
+      norm1 = btn.dataset.norm;
+      draw1();
+    });
+  });
+  document.querySelectorAll('[data-target]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-target]').forEach(b => b.classList.toggle('sel', b === btn));
+      target1 = btn.dataset.target === 'weak2' ? [1.80, 0.45] : [1.40, 1.20];
+      draw1();
+    });
+  });
+  slB.addEventListener('input', draw1);
+
+  // ================= SECTION 2: 4 APARTMENTS =================
+  let mode2 = 'ridge';
+  const cv2 = document.getElementById('cv2');
+  const slA2 = document.getElementById('slA2');
+  const chkAlt = document.getElementById('chkAlt');
+
+  function solve4Apts(alpha, mode, useAlt){
+    const x1 = [10, 20, 30, 40];
+    const x2 = [12, 22.5, 31.5, 42];
+    const y = useAlt ? [20, 38, 62, 80] : [20, 42, 58, 80];
+    const mx1 = 25, mx2 = 27, my = 50;
+    const d1 = x1.map(v => v - mx1);
+    const d2 = x2.map(v => v - mx2);
+    const dy = y.map(v => v - my);
+
+    let w1 = 0, w2 = 0;
+    if (mode === 'ridge' || alpha === 0){
+      const s11 = 500 + alpha, s22 = 490.5 + alpha, s12 = 495;
+      const sy1 = d1.reduce((a, v, i) => a + v * dy[i], 0);
+      const sy2 = d2.reduce((a, v, i) => a + v * dy[i], 0);
+      const det = s11 * s22 - s12 * s12;
+      w1 = (s22 * sy1 - s12 * sy2) / det;
+      w2 = (s11 * sy2 - s12 * sy1) / det;
+    } else {
+      // Exact cyclic coordinate descent for Lasso: (1/(2n)) SSE + alpha*(|w1|+|w2|)
+      const n = 4;
+      const m1 = 500 / n, m2 = 490.5 / n;
+      let r = dy.slice();
+      for (let it = 0; it < 4000; it++){
+        const rho1 = (d1.reduce((a, v, i) => a + v * r[i], 0) / n) + m1 * w1;
+        const nw1 = rho1 > alpha ? (rho1 - alpha) / m1 : (rho1 < -alpha ? (rho1 + alpha) / m1 : 0);
+        if (nw1 !== w1){ for (let i = 0; i < n; i++) r[i] -= (nw1 - w1) * d1[i]; w1 = nw1; }
+
+        const rho2 = (d2.reduce((a, v, i) => a + v * r[i], 0) / n) + m2 * w2;
+        const nw2 = rho2 > alpha ? (rho2 - alpha) / m2 : (rho2 < -alpha ? (rho2 + alpha) / m2 : 0);
+        if (nw2 !== w2){ for (let i = 0; i < n; i++) r[i] -= (nw2 - w2) * d2[i]; w2 = nw2; }
+      }
+    }
+    const b = my - (w1 * mx1 + w2 * mx2);
+    let sse = 0;
+    for (let i = 0; i < 4; i++){
+      const err = y[i] - (w1 * x1[i] + w2 * x2[i] + b);
+      sse += err * err;
+    }
+    const terrace = w1 * 50 + w2 * 65 + b;
+    return {w1, w2, b, rmse: Math.sqrt(sse / 4), terrace};
+  }
+
+  function draw2(){
+    const {ctx, w, h} = setupCanvas(cv2, 290);
+    const alpha = parseFloat(slA2.value);
+    document.getElementById('outA2').textContent = alpha.toFixed(1);
+    const res = solve4Apts(alpha, mode2, chkAlt.checked);
+
+    ctx.fillStyle = cssVar('--surface');
+    ctx.fillRect(0, 0, w, h);
+
+    const zeroY = h * 0.54, pad = 42, maxW = 6.5;
+    const Y = val => zeroY - (Math.max(-maxW, Math.min(maxW, val)) / maxW) * (h * 0.40);
+
+    ctx.strokeStyle = cssVar('--grid'); ctx.lineWidth = 1;
+    [-6, -4, -2, 2, 4, 6].forEach(g => {
+      ctx.beginPath(); ctx.moveTo(pad, Y(g)); ctx.lineTo(w - pad, Y(g)); ctx.stroke();
+    });
+    ctx.strokeStyle = cssVar('--muted'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad, zeroY); ctx.lineTo(w - pad, zeroY); ctx.stroke();
+
+    // Reference w = +1 line
+    ctx.save();
+    ctx.strokeStyle = cssVar('--c-output'); ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad, Y(1)); ctx.lineTo(w - pad, Y(1)); ctx.stroke();
+    ctx.fillStyle = cssVar('--c-output'); ctx.font = '11.5px sans-serif';
+    ctx.fillText('თანაბარი გაყოფა (+1.0, +1.0)', pad + 6, Y(1) - 6);
+    ctx.restore();
+
+    const bw = Math.min(82, w * 0.18);
+    const bars = [
+      [w * 0.33 - bw / 2, res.w1, 'w₁ (შიდა ფართობი)', cssVar('--c-input')],
+      [w * 0.67 - bw / 2, res.w2, 'w₂ (აივნიანი ფართობი)', cssVar('--c-weight')]
+    ];
+    bars.forEach(([bx, val, lbl, col]) => {
+      const yTop = Math.min(zeroY, Y(val)), yBot = Math.max(zeroY, Y(val));
+      ctx.fillStyle = Math.abs(val) < 1e-3 ? cssVar('--muted') : col;
+      ctx.fillRect(bx, yTop, bw, Math.max(3, yBot - yTop));
+      ctx.fillStyle = cssVar('--text'); ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+      const txt = Math.abs(val) < 1e-3 ? '0.00 [0!]' : (val > 0 ? '+' : '') + val.toFixed(2);
+      ctx.fillText(txt, bx + bw / 2, val >= 0 ? yTop - 8 : yBot + 17);
+      ctx.fillStyle = cssVar('--muted'); ctx.font = '12.5px sans-serif';
+      ctx.fillText(lbl, bx + bw / 2, h - 12);
+    });
+    ctx.textAlign = 'left';
+
+    const fmt = v => (Math.abs(v) < 1e-3 ? '0.00' : (v > 0 ? '+' : '') + v.toFixed(2));
+    document.getElementById('ro2W1').textContent = fmt(res.w1);
+    document.getElementById('ro2W2').textContent = fmt(res.w2);
+    document.getElementById('ro2Ter').textContent = '$' + res.terrace.toFixed(1) + 'k';
+    document.getElementById('ro2Rmse').textContent = res.rmse.toFixed(2) + 'k';
+
+    const narr2 = document.getElementById('narr2');
+    if (alpha === 0){
+      narr2.className = 'narr bad';
+      narr2.innerHTML = '<b>OLS (α = 0):</b> წონები გაბერილი და საპირისპიროა! ჩართეთ „მცირე ცვლილება ფასებში“ და ნახავთ, როგორ გადაყირავდება ნიშნები პირიქით!';
+    } else if (mode2 === 'ridge'){
+      narr2.className = 'narr good';
+      narr2.innerHTML = `<b>Ridge (α = ${alpha.toFixed(1)}):</b> ორივე სვეტს დადებითი, მშვიდი წონა აქვს და <code>y_alt</code>-ის ჩართვისას ნიშანი აღარ იცვლება!`;
+    } else {
+      const zOne = Math.abs(res.w1) < 1e-3 || Math.abs(res.w2) < 1e-3;
+      narr2.className = zOne ? 'narr good' : 'narr';
+      narr2.innerHTML = zOne
+        ? `<b>Lasso (α = ${alpha.toFixed(1)}):</b> Lasso-მ ერთ-ერთი ტყუპი სვეტი ზუსტად <code>0.00</code>-ზე დასვა და მთელი წონა მეორეს დაუტოვა!`
+        : `<b>Lasso (α = ${alpha.toFixed(1)}):</b> გაზარდეთ <code>alpha >= 1.5</code>-მდე და ნახეთ, როგორ გაითიშება ერთ-ერთი ტყუპი სვეტი!`;
+    }
+  }
+
+  document.querySelectorAll('[data-m2]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-m2]').forEach(b => b.classList.toggle('sel', b === btn));
+      mode2 = btn.dataset.m2;
+      slA2.value = mode2 === 'ridge' ? '10.0' : '2.0';
+      draw2();
+    });
+  });
+  slA2.addEventListener('input', draw2);
+  chkAlt.addEventListener('change', draw2);
+
+  // ================= SECTION 3: REGULARIZATION PATH =================
+  let pathMode = 'lasso';
+  const cv3 = document.getElementById('cv3');
+  const slLogA = document.getElementById('slLogA');
+
+  const FEAT_SPEC = [
+    {name: 'weight',       w0: -2.85, cutLog:  0.85, col: '#dc2626'},
+    {name: 'model_year',   w0: +2.48, cutLog:  0.75, col: '#059669'},
+    {name: 'displacement', w0: -0.95, cutLog: -0.95, col: '#2563eb'},
+    {name: 'cylinders',    w0: +0.35, cutLog: -1.35, col: '#d97706'},
+    {name: 'random_noise', w0: -0.22, cutLog: -1.65, col: '#94a3b8', dashed: true}
+  ];
+
+  function coefAt(f, logA, mode){
+    const a = Math.pow(10, logA);
+    if (mode === 'ridge'){
+      // Smooth shrinkage (scaled alpha for visual parity)
+      const scaleA = a * 18.0;
+      if (f.name === 'cylinders') return f.w0 * Math.exp(-a * 12) - 0.35 * (scaleA / (scaleA + 4)) * (1 / (1 + a * 1.5));
+      return f.w0 / (1 + a * (f.dashed ? 6.0 : 1.35));
+    } else {
+      // Piecewise-linear soft-thresholding hitting exact 0 at f.cutLog
+      if (logA >= f.cutLog) return 0.0;
+      const frac = 1 - Math.pow(10, (logA - f.cutLog) * 0.85);
+      return f.w0 * Math.max(0, frac);
+    }
+  }
+
+  function cvRmseAt(logA, mode){
+    const opt = mode === 'lasso' ? -0.80 : -0.35;
+    const d = logA - opt;
+    if (d <= 0) return 3.03 + 0.22 * (1 - Math.exp(d * 1.4));
+    return 3.03 + 2.65 * (1 - Math.exp(-d * d * 0.95));
+  }
+
+  function draw3(){
+    const {ctx, w, h} = setupCanvas(cv3, 310);
+    const logA = parseFloat(slLogA.value);
+    const alpha = Math.pow(10, logA);
+    document.getElementById('outLogA').textContent = `${logA.toFixed(2)} (α = ${alpha < 0.1 ? alpha.toFixed(3) : alpha.toFixed(2)})`;
+
+    ctx.fillStyle = cssVar('--surface');
+    ctx.fillRect(0, 0, w, h);
+
+    const mid = Math.round(w * 0.57);
+    const padL = 40, padR = 18, padT = 28, padB = 32;
+    const minL = -2.5, maxL = 1.2;
+
+    // Left panel: Coefficient Trajectories
+    const X1 = la => padL + ((la - minL) / (maxL - minL)) * (mid - padL - 16);
+    const Y1 = c => padT + ((3.2 - c) / 6.4) * (h - padT - padB);
+
+    ctx.strokeStyle = cssVar('--grid'); ctx.lineWidth = 1;
+    [-2, 0, 2].forEach(g => {
+      ctx.beginPath(); ctx.moveTo(padL, Y1(g)); ctx.lineTo(mid - 16, Y1(g)); ctx.stroke();
+    });
+    ctx.strokeStyle = cssVar('--muted'); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(padL, Y1(0)); ctx.lineTo(mid - 16, Y1(0)); ctx.stroke();
+
+    FEAT_SPEC.forEach(f => {
+      ctx.save();
+      ctx.strokeStyle = f.col;
+      ctx.lineWidth = f.dashed ? 1.6 : 2.2;
+      if (f.dashed) ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (let s = 0; s <= 120; s++){
+        const la = minL + (s / 120) * (maxL - minL);
+        const px = X1(la), py = Y1(coefAt(f, la, pathMode));
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Cursor on left panel
+    ctx.save();
+    ctx.strokeStyle = cssVar('--text'); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X1(logA), padT); ctx.lineTo(X1(logA), h - padB); ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = cssVar('--text'); ctx.font = 'bold 12.5px sans-serif';
+    ctx.fillText(pathMode === 'lasso' ? 'Lasso (L1): წონები სათითაოდ ხდება 0' : 'Ridge (L2): რბილი შემცირება (w ≠ 0)', padL, 18);
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '11.5px sans-serif';
+    ctx.fillText('log₁₀(α) →', mid - 84, h - 10);
+
+    // Right panel: 5-Fold CV RMSE U-curve
+    const rL = mid + 24, rR = w - padR;
+    const X2 = la => rL + ((la - minL) / (maxL - minL)) * (rR - rL);
+    const Y2 = err => padT + ((5.8 - err) / (5.8 - 2.8)) * (h - padT - padB);
+
+    ctx.strokeStyle = cssVar('--grid'); ctx.lineWidth = 1;
+    [3.0, 4.0, 5.0].forEach(g => {
+      ctx.beginPath(); ctx.moveTo(rL, Y2(g)); ctx.lineTo(rR, Y2(g)); ctx.stroke();
+    });
+
+    const optLa = pathMode === 'lasso' ? -0.80 : -0.35;
+    ctx.save();
+    ctx.strokeStyle = cssVar('--c-output'); ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(X2(optLa), padT); ctx.lineTo(X2(optLa), h - padB); ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = cssVar('--c-input'); ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let s = 0; s <= 100; s++){
+      const la = minL + (s / 100) * (maxL - minL);
+      const px = X2(la), py = Y2(cvRmseAt(la, pathMode));
+      if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    const curErr = cvRmseAt(logA, pathMode);
+    ctx.fillStyle = cssVar('--c-error');
+    ctx.beginPath(); ctx.arc(X2(logA), Y2(curErr), 5.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = cssVar('--text'); ctx.font = 'bold 12.5px sans-serif';
+    ctx.fillText('5-Fold CV RMSE (Sweet Spot)', rL, 18);
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '11.5px sans-serif';
+    ctx.fillText('High Var', rL + 2, h - 10);
+    ctx.fillText('High Bias', rR - 54, h - 10);
+
+    const activeCnt = FEAT_SPEC.filter(f => Math.abs(coefAt(f, logA, pathMode)) > 1e-3).length;
+    document.getElementById('ro3A').textContent = alpha < 0.1 ? alpha.toFixed(3) : alpha.toFixed(2);
+    document.getElementById('ro3Act').textContent = `${activeCnt} / ${FEAT_SPEC.length}`;
+    document.getElementById('ro3Err').textContent = curErr.toFixed(2) + ' mpg';
+
+    const narr3 = document.getElementById('narr3');
+    const modeEl = document.getElementById('ro3Mode');
+    if (Math.abs(logA - optLa) <= 0.35){
+      modeEl.textContent = 'Sweet Spot ★';
+      modeEl.style.color = cssVar('--c-output');
+      narr3.className = 'narr good';
+      narr3.innerHTML = pathMode === 'lasso'
+        ? '<b>Sweet Spot (ოქროს შუალედი):</b> ხმაური და ჭარბი ტყუპი სვეტები განულებულია, დარჩა მხოლოდ მთავარი მახასიათებლები (<code>weight</code> და <code>model_year</code>)!'
+        : '<b>Sweet Spot (ოქროს შუალედი):</b> Ridge-მა დაამშვიდა კოლინეარული სვეტების რყევა ისე, რომ ყველა მახასიათებელი შეინარჩუნა!';
+    } else if (logA < optLa){
+      modeEl.textContent = 'High Variance';
+      modeEl.style.color = cssVar('--c-weight');
+      narr3.className = 'narr';
+      narr3.innerHTML = '<b>სუსტი ჯარიმა (პატარა α):</b> მოდელი თითქმის ჩვეულებრივი OLS-ია — ხმაურისა და ტყუპი სვეტების წონები ისევ ჩართულია.';
+    } else {
+      modeEl.textContent = 'High Bias';
+      modeEl.style.color = cssVar('--c-error');
+      narr3.className = 'narr bad';
+      narr3.innerHTML = '<b>ზედმეტად მკაცრი ჯარიმა (დიდი α):</b> საჭირო სვეტებიც განულდა/დაპატარავდა — მოდელი უახლოვდება საშუალო ხაზს (<code>DummyRegressor</code>)!';
+    }
+  }
+
+  document.querySelectorAll('[data-p3]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-p3]').forEach(b => b.classList.toggle('sel', b === btn));
+      pathMode = btn.dataset.p3;
+      slLogA.value = pathMode === 'lasso' ? '-0.80' : '-0.35';
+      draw3();
+    });
+  });
+  slLogA.addEventListener('input', draw3);
+
+  function drawAll(){ draw1(); draw2(); draw3(); }
+  window.addEventListener('resize', drawAll);
+  drawAll();
+})();
+</script>
+</body>
+</html>

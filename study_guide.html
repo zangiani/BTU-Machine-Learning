@@ -505,7 +505,10 @@
 
   <!-- Navigation Tabs -->
   <div class="tabs-nav">
-    <button class="tab-btn active" onclick="switchTab('tab-week7')">🛡️ VII კვირა: დამხმარე ვექტორები (SVM)</button>
+    <button class="tab-btn active" onclick="switchTab('tab-week11')">⚖️ XI კვირა: რეგულარიზაცია (Ridge &amp; Lasso)</button>
+    <button class="tab-btn" onclick="switchTab('tab-week10')">🔗 X კვირა: კორელაცია &amp; მულტიკოლინეარობა</button>
+    <button class="tab-btn" onclick="switchTab('tab-week9')">📈 IX კვირა: წრფივი რეგრესია</button>
+    <button class="tab-btn" onclick="switchTab('tab-week7')">🛡️ VII კვირა: დამხმარე ვექტორები (SVM)</button>
     <button class="tab-btn" onclick="switchTab('tab-week6')">🔮 VI კვირა: მრავალშრიანი ქსელი (MLP)</button>
     <button class="tab-btn" onclick="switchTab('tab-week5')">📕 V კვირა: პერცეპტრონი, Loss & GD</button>
     <button class="tab-btn" onclick="switchTab('tab-week3')">📙 III კვირა: მეტრიკები, ROC & PCA</button>
@@ -516,9 +519,401 @@
   </div>
 
   <!-- ============================================================ -->
-  <!-- TAB 0: WEEK 7 (SUPPORT VECTOR MACHINES, MARGIN, C & KERNELS) -->
+  <!-- TAB 000: WEEK 11 (REGULARIZATION: RIDGE & LASSO)             -->
   <!-- ============================================================ -->
-  <div id="tab-week7" class="tab-content active">
+  <div id="tab-week11" class="tab-content active">
+
+    <!-- Section 1: Ridge vs Lasso Theory -->
+    <div class="grid grid-2">
+      <div class="card card-cyan">
+        <h3>Ridge რეგრესია ($L_2$ — დამამშვიდებელი) <span class="badge badge-cyan">Recipe 13.4</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">დიდი კოეფიციენტების შესაკავებლად Loss ფუნქციას ვუმატებთ წონების კვადრატების ჯამს:</p>
+        <div class="formula-box">
+          $$\text{Loss}_{\text{Ridge}} = \text{MSE} + \alpha \sum_{j=1}^{d} w_j^2$$
+        </div>
+        <ul class="details">
+          <li><strong>რატომ უყოფს ტყუპებს თანაბრად (<code>+1, +1</code>)?</strong> 20-კგ ყუთზე ($w_1+w_2=2$): $(-500)^2 + 502^2 = 502{,}004$, $2^2 + 0^2 = 4$, ხოლო $1^2 + 1^2 = \mathbf{2}$ (მინიმალური ჯარიმა!).</li>
+          <li><strong>X კვირის 4 ბინაზე ($\alpha=10$):</strong> <code>(-2.00, +4.00)</code> გადადის მშვიდ <strong><code>(+0.91, +1.04)</code></strong>-ზე, ვერანდის პროგნოზი კი ჩამოდის $\$152.0\text{k} \to \mathbf{\$112.3\text{k}}$!</li>
+          <li><strong>2 ოქროს წესი:</strong> (1) საბაზისო ფასი $b$ (<code>intercept_</code>) <strong>არ ჯარიმდება</strong> (ის დახრილობა არ არის); (2) წინ <strong>სავალდებულოა <code>StandardScaler()</code></strong>, თორემ სხვადასხვა ერთეულის გამო (ოთახები <code>1..5</code> vs ფართობი <code>50..200</code>) $\alpha$ უსამართლოდ დასჯის პატარა მასშტაბის სვეტს!</li>
+        </ul>
+      </div>
+
+      <div class="card card-rose">
+        <h3>Lasso რეგრესია ($L_1$ — მკაცრი ფილტრი) <span class="badge badge-rose">Recipe 13.5</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">კვადრატის ნაცვლად აჯარიმებს მოდულების ჯამს — ზედმეტ და ხმაურიან სვეტებს <strong>ზუსტად <code>0.0</code>-ზე ყრის</strong>:</p>
+        <div class="formula-box">
+          $$\text{Loss}_{\text{Lasso}} = \text{MSE} + \alpha \sum_{j=1}^{d} |w_j|$$
+        </div>
+        <ul class="details">
+          <li><strong>რატომ ანულებს $|w|$ და არა $w^2$?</strong> (1) ნულთან მიახლოებისას ($w=0.10$) კვადრატული ჯარიმა თითქმის ქრება ($0.10^2=0.01$), ამიტომ Ridge ბოლომდე აღარ აწვება; მოდული კი ($|0.10|=0.10$) მუდმივი ძალით აწვება და წონას ზუსტად <code>0.0</code>-ზე სვამს; (2) გეომეტრიულად $L_2$ ქმნის <strong>მრგვალ წრეს</strong>, ხოლო $L_1$ — <strong>წვეტიან რომბს</strong>, რომლის კუთხეები ღერძებზე ზის ($w_2=0$).</li>
+          <li><strong>X კვირის 4 ბინაზე ($\alpha=2.0$):</strong> <strong><code>(0.00, +1.97)</code></strong> — ერთი ტყუპი სრულად გაითიშა!</li>
+          <li><strong>როდის რომელი?</strong> ყველა სვეტი გვჭირდება (<code>Lat + Lon</code>) &rarr; <strong>Ridge</strong>; ბევრი ზედმეტი/ხმაურიანი სვეტია &rarr; <strong>Lasso</strong>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 2: Interactive Week 11 Visualizer -->
+    <div class="card card-indigo" style="margin-bottom: 24px;">
+      <h3>ინტერაქციული ვიზუალიზაცია: 4 ბინის გადარჩენა — OLS vs Ridge vs Lasso <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
+      <div class="grid" style="margin-bottom: 0; align-items: start;">
+        <div style="min-width:0;">
+          <p style="font-size:0.88rem; color:var(--text-muted);">აირჩიეთ მოდელი, გაზარდეთ <code>alpha</code> და შეამოწმეთ, როგორ რეაგირებს წონები <code>y_alt</code>-ის ჩართვაზე:</p>
+          <div class="viz-controls" style="margin-top:10px;">
+            <button class="btn" data-w11-m="ridge" aria-pressed="true">Ridge (L2 — გაყოფა)</button>
+            <button class="btn" data-w11-m="lasso" aria-pressed="false">Lasso (L1 — განულება)</button>
+            <button class="btn" id="w11-alt" aria-pressed="false">🔄 y_alt ხმაური: OFF</button>
+          </div>
+          <div class="viz-slider">
+            <label for="w11-a">ჯარიმა alpha</label>
+            <input id="w11-a" type="range" min="0" max="25" step="0.5" value="10.0">
+            <output id="w11-av">10.0</output>
+          </div>
+          <div class="viz-readout">
+            <span class="viz-chip">წონა $w_1$<b id="w11-w1">+0.91</b></span>
+            <span class="viz-chip">ტყუპი $w_2$<b id="w11-w2">+1.04</b></span>
+            <span class="viz-chip">ვერანდა (50,65)<b id="w11-ter" class="tex2jax_ignore">$112.3k</b></span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">სრული 3-ნაწილიანი სიმულატორისთვის (წრე vs რომბი, 4 ბინა და კოეფიციენტების ტრაექტორიები) გახსენით <a href="week_11/index.html" target="_blank" style="color:var(--accent-cyan); font-weight:600;">XI კვირის ინტერაქციული სიმულატორი ↗</a>.</p>
+        </div>
+        <div class="viz-stage">
+          <canvas id="w11-canvas" width="480" height="300" aria-label="Ridge vs Lasso კოეფიციენტების სტაბილურობა"></canvas>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;"><code>alpha=0</code>-ზე (OLS) ნიშნები ყირავდება; <code>Ridge</code> ათანაბრებს <code>(~+1, +1)</code>-ზე, <code>Lasso</code> კი ერთ ტყუპს <code>0.00</code>-ზე სვამს!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Alpha, Trajectories & GridSearchCV -->
+    <div class="grid grid-2">
+      <div class="card card-emerald">
+        <h3>$\alpha$ სახელური, ტრაექტორიები &amp; SVM-ის $C$ <span class="badge badge-emerald">Recipes 12.1 &amp; 12.3</span></h3>
+        <ul class="details">
+          <li><strong>$\alpha = 0$:</strong> ჩვეულებრივი OLS &rarr; <strong>High Variance</strong> (Overfitting / ტყუპების აფეთქება).</li>
+          <li><strong>$\alpha \to \infty$:</strong> ყველა $w_j = 0$, რჩება $\hat{y} = \bar{y}$ (<code>DummyRegressor</code>) &rarr; <strong>High Bias</strong> (Underfitting).</li>
+          <li><strong>ხიდი VII კვირის SVM-თან:</strong> $\alpha \approx \frac{1}{C}$ — დიდი $\alpha$ = მკაცრი შეკავება = პატარა $C$ SVM-ში (და დიდი $k$ kNN-ში!).</li>
+          <li><strong>⚠️ პრაქტიკული დეტალი <code>GridSearchCV</code>-ში:</strong> <code>sklearn</code>-ის შიდა ფორმულაში <code>Ridge</code> შეცდომების ჯამს იყენებს, <code>Lasso</code> კი — საშუალოს ($1/2n$), ამიტომ <code>Ridge</code>-ს ჩვეულებრივ უფრო დიდი <code>alpha</code> უხდება (მაგ. <code>0.1 .. 100</code>), ხოლო <code>Lasso</code>-ს — პატარა (მაგ. <code>0.001 .. 1.0</code>).</li>
+        </ul>
+      </div>
+
+      <div class="card card-amber">
+        <h3>როგორ ვირჩევთ მეთოდს? (III, X და XI კვირები)</h3>
+        <ul class="details">
+          <li><strong>PCA (III კვირა):</strong> ადნობს სვეტებს ახალ ღერძებში (<code>PC1</code>) — კარგია შეკუმშვისთვის, კარგავს ახსნადობას.</li>
+          <li><strong>Feature Selection (X კვირა):</strong> ფილტრით შლის აშკარა დუბლიკატს (<code>|r| &gt; 0.85</code>).</li>
+          <li><strong>Ridge — $L_2$ (XI კვირა):</strong> ინარჩუნებს ყველა ორიგინალ სვეტს და ამშვიდებს კოლინეარულ წყვილებს (<code>Latitude + Longitude</code>).</li>
+          <li><strong>Lasso — $L_1$ (XI კვირა):</strong> სწავლის დროს ავტომატურად ანულებს ზედმეტ და ხმაურიან სვეტებს!</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 00: WEEK 10 (CORRELATION, MULTICOLLINEARITY, FS, B-V)    -->
+  <!-- ============================================================ -->
+  <div id="tab-week10" class="tab-content">
+
+    <!-- Section 1: Pearson Correlation & Multicollinearity -->
+    <div class="grid grid-2">
+      <div class="card card-cyan">
+        <h3>პერსონის კორელაცია ($r$), Heatmap და ორი მახე <span class="badge badge-cyan">X კვირა • ნაწილი 1</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">პერსონის კორელაცია $r \in [-1, +1]$ ზომავს ორ ცვლადს შორის <strong>მხოლოდ წრფივ</strong> კავშირს (რამდენად სინქრონულად იზრდება ან მცირდება ერთი მეორესთან ერთად):</p>
+        <div class="formula-box">
+          $$r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}$$
+        </div>
+        <ul class="details">
+          <li><strong>3 ბინის კონკრეტული მაგალითი ($x=[50, 100, 150]\;\text{მ}^2$):</strong> ფუტებში გადაყვანილი ტყუპი $z=[540, 1080, 1620] \implies \mathbf{r = +1.0}$; მანძილი ცენტრიდან $m=[15, 10, 5] \implies \mathbf{r = -1.0}$.</li>
+          <li><strong>⚠️ მახე #1 ($r = 0 \ne$ დამოუკიდებლობა!):</strong> თუ $x=[-1, 0, +1]$ და $y=x^2=[1, 0, 1]$, ნამრავლების ჯამი $0$-ია $\implies \mathbf{r = 0.0}$, მიუხედავად $100\%$-იანი კვადრატული კავშირისა!</li>
+          <li><strong>⚠️ მახე #2 (Correlation $\ne$ Causation):</strong> ნაყინის გაყიდვები და დახრჩობის სტატისტიკა კორელირებს ($r \approx +0.85$), რადგან ორივეს იწვევს მესამე ფაქტორი — ზაფხულის სიცხე.</li>
+        </ul>
+        <div class="code-block">corr = X_train.corr()  # მხოლოდ Train-ზე (Data Leakage-ის გარეშე!)</div>
+      </div>
+
+      <div class="card card-amber">
+        <h3>მულტიკოლინეარობა, ნიშნის შეცვლა &amp; VIF <span class="badge badge-amber">4 ბინის მტკიცებულება</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);"><strong>20-კილოიანი ყუთის ანალოგია:</strong> თუ გიორგი ($x_1$) და ნიკა ($x_2$) ყოველთვის ერთად სწევენ 20-კგ ყუთს, ვერ გაიგებ ვინ რამდენი ასწია (<code>10+10</code> თუ <code>-50+70</code>)! წრფივ რეგრესიაში $w_1+w_2=2$ უსასრულო კომბინაცია იძლევა ერთსა და იმავე MSE-ს:</p>
+        <ul class="details" style="margin-top:8px;">
+          <li><strong>დაფის 4 ბინა ($x_1=[10,20,30,40]$, ტყუპი $x_2=[12,22.5,31.5,42]$, $r=0.9995$):</strong>
+            <ul>
+              <li>მხოლოდ $x_1$ ($y=[20,42,58,80]$): $\hat{y} = \mathbf{+1.96}\,x_1 + 1.0$.</li>
+              <li>$x_1 + x_2$ ერთად: $\hat{y} = \mathbf{-2.0}\,x_1 \mathbf{+ 4.0}\,x_2 - 8.0$ — <strong>ნიშანი უარყოფითი გახდა!</strong></li>
+              <li>მცირე ხმაური $y_{\text{alt}}=[20,38,62,80]$: $\hat{y} = \mathbf{+6.0}\,x_1 \mathbf{- 4.0}\,x_2 + 8.0$ (წონები ყირავდება!).</li>
+              <li><strong>რატომ ფეთქდება პროგნოზიც?</strong> ახალ ბინაზე დიდი ვერანდით ($x_1=50, x_2=65$): სუფთა მოდელი ამბობს $2(50)=\mathbf{\$100\text{k}}$-ს, კორელირებული კი $-2(50)+4(65)-8=\mathbf{\$152\text{k}}$-ს!</li>
+            </ul>
+          </li>
+          <li><strong>VIF (Variance Inflation Factor):</strong> $\text{VIF}_j = \frac{1}{1 - R_j^2}$, სადაც $R_j^2$ გვიჩვენებს, რამდენად კარგად პროგნოზირებს დანარჩენი $X$ სვეტები $x_j$-ს (სამიზნე $y$-ის გარეშე!). $\text{VIF}=1$ (სუფთა) $\mid$ $\text{VIF}=5$ ($R_j^2=0.80$, საყურადღებო) $\mid$ <strong>$\text{VIF}\ge 10$ ($R_j^2\ge 0.90$, საგანგაშო!)</strong>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 2: Interactive Week 10 Visualizer -->
+    <div class="card card-indigo" style="margin-bottom: 24px;">
+      <h3>ინტერაქციული ვიზუალიზაცია: ტყუპი სვეტების გამო კოეფიციენტის ნიშნის შეცვლა <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
+      <div class="grid" style="margin-bottom: 0; align-items: start;">
+        <div style="min-width:0;">
+          <p style="font-size:0.88rem; color:var(--text-muted);">სინამდვილეში ფასს განსაზღვრავს მხოლოდ <code>x₁</code> ($w_1^*=+2.0, w_2^*=0$). გაზარდეთ კორელაცია <code>r(x₁, x₂)</code> 0.994-მდე და დააჭირეთ <strong>🎲 ახალ Train შერჩევას</strong>:</p>
+          <div class="viz-controls" style="margin-top:10px;">
+            <button class="btn" id="w10-sample">🎲 ახალი Train შერჩევა</button>
+            <button class="btn" data-w10-r="0.00" aria-pressed="false">r = 0.00 (სუფთა)</button>
+            <button class="btn" data-w10-r="0.85" aria-pressed="false">r = 0.85 (სახიფათო)</button>
+            <button class="btn" data-w10-r="0.994" aria-pressed="true">r = 0.994 (კატასტროფა)</button>
+          </div>
+          <div class="viz-slider">
+            <label for="w10-r">კორელაცია r(x₁, x₂)</label>
+            <input id="w10-r" type="range" min="0.00" max="0.996" step="0.002" value="0.994">
+            <output id="w10-rv">0.994</output>
+          </div>
+          <div class="viz-readout">
+            <span class="viz-chip">VIF<b id="w10-vif">83.6</b></span>
+            <span class="viz-chip">წონა $w_1$<b id="w10-w1">+2.00</b></span>
+            <span class="viz-chip">ტყუპი $w_2$<b id="w10-w2">0.00</b></span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">სრული 3-ნაწილიანი სიმულატორისთვის (Pearson U-მახე, 15 შერჩევაზე წონების ხტუნვა და Bias-Variance მრუდი) გახსენით <a href="week_10/index.html" target="_blank" style="color:var(--accent-cyan); font-weight:600;">X კვირის ინტერაქციული სიმულატორი ↗</a>.</p>
+        </div>
+        <div class="viz-stage">
+          <canvas id="w10-canvas" width="480" height="320" aria-label="მულტიკოლინეარობისას კოეფიციენტების ნიშნის შეცვლა"></canvas>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">მწვანე წყვეტილი: ჭეშმარიტი $w_1^*=+2.0$. როცა $r \to 0.99$, $w_1$ და $w_2$ საპირისპირო ნიშნებით ხტუნაობენ!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Feature Selection & Bias-Variance Tradeoff -->
+    <div class="grid grid-2">
+      <div class="card card-emerald">
+        <h3>მახასიათებლების შერჩევა (Feature Selection) <span class="badge badge-emerald">Recipe 10.3</span></h3>
+        <ul class="details">
+          <li><strong>უმარტივესი წესი (<code>drop</code>):</strong> ვითვლით კორელაციას და VIF-ს <strong>მხოლოდ <code>X_train</code>-ზე</strong> (Zero Data Leakage) &rarr; სადაც <code>|r| &gt; 0.85</code> ან <code>VIF &gt; 5–10</code>, წყვილიდან ვშლით ერთ-ერთ სვეტს.</li>
+          <li><strong>კორელაციის ზედა სამკუთხედი (Recipe 10.3):</strong> <code>X_train.corr().abs()</code>-ზე ვიღებთ <code>np.triu(..., k=1).astype(bool)</code>-ს, რომ წყვილიდან წავშალოთ მხოლოდ ერთი ტყუპი. <em>(⚠️ Albon 2018-ში წერია მოძველებული <code>np.bool</code>, NumPy 1.24+-ში აუცილებლად გამოიყენეთ <code>bool</code>!).</em></li>
+          <li><strong>ხიდი XI კვირასთან:</strong> თუ არცერთი სვეტის წაშლა არ გვინდა (მაგ. <code>Latitude</code> + <code>Longitude</code>), XI კვირაში ვისწავლით <code>Ridge / Lasso</code> რეგულარიზაციას.</li>
+        </ul>
+        <div class="callout-warn" style="margin-bottom:0;">
+          ⛔ <strong>ხილის სალათი vs სმუზი:</strong> PCA სვეტებს ადნობს და ინტერპრეტაციას კარგავს; Feature Selection უბრალოდ შლის ჭარბ სვეტს და ტოვებს ორიგინალ სვეტებს 100%-იანი ახსნადობით!
+        </div>
+      </div>
+
+      <div class="card card-rose">
+        <h3>Bias-Variance ტრეიდოფი <span class="badge badge-rose">Recipe 11.13</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">წარმოიდგინეთ 500 ბინა დღეს vs კოლეგის სხვა 500 ბინა ხვალ: <strong>High Bias</strong> (სიჯიუტე, Underfit) მყარია, მაგრამ აცდენილი; <strong>High Variance</strong> (Overfit / ტყუპები) ძლიერ მერყეობს მცირე ცვლილებაზეც:</p>
+        <div class="formula-box">
+          $$\text{Test Error} = \text{Bias}^2 + \text{Variance} + \sigma^2$$
+        </div>
+        <ul class="details">
+          <li><strong>3 მოდელის რიცხვითი მაგალითი ($y_{\text{true}} = 100$, 3 გაყოფა):</strong>
+            <ul>
+              <li><strong>მოდელი A (მარტივი / High Bias):</strong> <code>[79, 80, 81]</code> $\implies \text{Bias}^2=\mathbf{400} + \text{Var}=\mathbf{0.67} = 400.7$.</li>
+              <li><strong>მოდელი B (ტყუპებით / High Var):</strong> <code>[60, 100, 140]</code> $\implies \text{Bias}^2=\mathbf{0} + \text{Var}=\mathbf{1066.7} = 1066.7$.</li>
+              <li><strong>მოდელი C (Sweet Spot):</strong> <code>[97, 103, 106]</code> ($\bar{\hat{y}}=102$) $\implies \text{Bias}^2=\mathbf{4} + \text{Var}=\mathbf{14} = \mathbf{18.0}$!</li>
+            </ul>
+          </li>
+          <li><strong>როგორ ვამოწმებთ პრაქტიკაში?</strong> ორივე შეცდომა მაღალია (<code>Train ↑, Test ↑</code>) &rarr; <strong>High Bias (Underfitting)</strong>; სასწავლო დაბალია, სატესტო კი ფეთქდება (<code>Train ↓, Test ↑↑</code>) &rarr; <strong>High Variance (Overfitting)</strong>; ორივე დაბალია &rarr; <strong>Sweet Spot</strong>! <em>(დაბალი Variance ცალკე Underfitting-ს არ ნიშნავს — საუკეთესო მოდელსაც დაბალი Bias და დაბალი Variance აქვს).</em></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 4: Fence-Building Table -->
+    <div class="card card-indigo">
+      <h3>საზღვრების გავლება (Fence-Building): PCA (III) vs Feature Selection (X) vs რეგულარიზაცია (XI)</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>მეთოდი</th>
+              <th>რას უშვრება კორელირებულ სვეტებს?</th>
+              <th>ინტერპრეტაბელურობა</th>
+              <th>როდის ვირჩევთ?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Feature Selection</strong><br><small>(Recipe 10.3 / VIF — X კვირა)</small></td>
+              <td>ფილტრავს და <strong>შლის ჭარბ</strong> სვეტებს, ტოვებს საუკეთესოებს უცვლელად</td>
+              <td>✔ <strong>100%-ით შენარჩუნებულია</strong> (ვიცით ზუსტი <code>coef_</code>)</td>
+              <td>ბიზნეს-ანალიტიკა, ბანკი, მედიცინა — როცა წონების ახსნა გვჭირდება</td>
+            </tr>
+            <tr>
+              <td><strong>PCA (Feature Extraction)</strong><br><small>(Recipe 9.1 — III კვირა)</small></td>
+              <td><strong>ადნობს</strong> ყველა სვეტს ახალ ორთოგონალურ ღერძებში ($r=0$)</td>
+              <td>❌ <strong>იკარგება</strong> (<code>PC1 = 0.5x₁ + 0.4x₂...</code>)</td>
+              <td>მაღალგანზომილებიანი სურათები/ტექსტი, ვიზუალიზაცია, ხმაურის შემცირება</td>
+            </tr>
+            <tr>
+              <td><strong>Ridge / Lasso (XI კვირა)</strong><br><small>(Recipes 13.4 &amp; 13.5 — $L_2$ / $L_1$ ჯარიმა)</small></td>
+              <td>ჯარიმით <strong>აპატარავებს წონებს</strong> (Ridge L2) ან თვითონ ანულებს (Lasso L1)</td>
+              <td>✔ <strong>შენარჩუნებულია</strong> (Ridge ამშვიდებს წონებს, Lasso ტოვებს მხოლოდ მთავარ სვეტებს)</td>
+              <td>როცა სვეტებს ხელით არ ვშლით (Ridge: <code>Lat+Lon</code>; Lasso: ავტომატური გაცხრილვა)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 0: WEEK 9 (LINEAR REGRESSION, OLS, LR, R2 & RESIDUALS)   -->
+  <!-- ============================================================ -->
+  <div id="tab-week9" class="tab-content">
+
+    <!-- Section 1: Linear Regression & OLS as Week 5 GD -->
+    <div class="grid grid-2">
+      <div class="card card-cyan">
+        <h3>წრფივი რეგრესია — „პერცეპტრონი Step-ის გარეშე“ <span class="badge badge-cyan">Recipe 13.0 &amp; 13.1</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">I–VII კვირებში ვპროგნოზირებდით კატეგორიას ($\{0, 1\}$). IX კვირიდან ვპროგნოზირებთ უწყვეტ <strong>რიცხვს</strong> (მაგ. ბინის ფასს). თუ V კვირის პერცეპტრონს მოვაშორებთ <code>Step</code> ჩამრთველს, თვითონ შეწონილი ჯამი ხდება პროგნოზი:</p>
+        <div class="formula-box">
+          $$\hat{y} = w_1 x_1 + w_2 x_2 + \dots + w_d x_d + b = \mathbf{w}\cdot\mathbf{x} + b$$
+        </div>
+        <ul class="details">
+          <li><strong><code>coef_</code> ($w_j$) — ერთეულოვანი ცვლილების წესი:</strong> გვიჩვენებს, რამდენით იცვლება $\hat{y}$, როცა მხოლოდ $x_j$ იზრდება $+1$-ით <strong>ყველა სხვა ცვლადის უცვლელობისას</strong> (მაგ. $+1$ ოთახი იგივე ფართობისას).</li>
+          <li><strong>ვერტიკალური ნაშთი (Residual):</strong> $e_i = y_i - \hat{y}_i$ (რეალური მნიშვნელობა მინუს პროგნოზი).</li>
+          <li><strong>კონკრეტული მაგალითი (3 ბინა $(1,2), (2,4), (3,6)$, წრფე $\hat{y}=w\cdot x$):</strong>
+            <ul>
+              <li>$w=1 \implies \hat{y}=[1,2,3],\; e=[1,2,3] \implies \text{MSE}(1) = \frac{1^2+2^2+3^2}{3} = \mathbf{4.67}$</li>
+              <li>$w=2 \implies \hat{y}=[2,4,6],\; e=[0,0,0] \implies \text{MSE}(2) = \mathbf{0.00}$ <em>(ფსკერი!)</em></li>
+              <li>$w=3 \implies \hat{y}=[3,6,9],\; e=[-1,-2,-3] \implies \text{MSE}(3) = \mathbf{4.67}$</li>
+              <li>ზოგადად: $\text{MSE}(w) = \frac{14}{3}(w-2)^2$ — კვადრატული <strong>პარაბოლა (თასი)</strong>!</li>
+            </ul>
+          </li>
+          <li><strong>ფორმულა vs გრადიენტული დაშვება (GD):</strong> პატარა და საშუალო ცხრილებზე <code>LinearRegression()</code> ზუსტ ფსკერს პოულობს პირდაპირ 1 ნაბიჯში (წარმოებულის განულებით), ხოლო მილიონობით სტრიქონზე ვიყენებთ ნაბიჯ-ნაბიჯ დაშვებას — <code>SGDRegressor()</code>-ს.</li>
+        </ul>
+        <div class="callout-warn" style="margin-bottom:0;">
+          ⛔ <strong>საზღვარი SVM-თან:</strong> VII კვირის SVM ზომავდა <strong>მართობულ ($90^\circ$)</strong> მანძილს გამყოფ ქუჩამდე. რეგრესია ზომავს <strong>ვერტიკალურ</strong> ნაშთს $y_i - \hat{y}_i$, რადგან წრფე წერტილების გულში გადის!
+        </div>
+      </div>
+
+      <div class="card card-amber">
+        <h3>სწავლის ტემპი ($\eta$) &amp; ლოკალური მინიმუმები <span class="badge badge-amber">კონკრეტული რიცხვებით</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">ავიღოთ პარაბოლა $L(w) = (w-2)^2$, სადაც ფსკერია $w^*=2$ ($L=0$), ხოლო დახრილობა $\text{Slope} = 2(w-2)$. დავიწყოთ $w_0 = 0$-დან ($L=4, \text{Slope}=-4$), ფორმულით $w_{\text{new}} = w - \eta \cdot \text{Slope}$:</p>
+        <ul class="details" style="margin-top:8px;">
+          <li>🐢 <strong>პატარა $\eta = 0.05$:</strong> $w: 0 \to 0.20 \to 0.38 \to 0.54$, ხოლო $L: 4.00 \to 3.24 \to 2.62 \to 2.13$ (კუს ნაბიჯებით მიცოცავს — Underfitting).</li>
+          <li>🎯 <strong>ოპტიმალური $\eta = 0.25$:</strong> $w: 0 \to 1.00 \to 1.50 \to 1.75$, ხოლო $L: 4.00 \to 1.00 \to 0.25 \to 0.0625$ (ნაბიჯი ავტომატურად ნახევრდება $+1 \to +0.5 \to +0.25$, რადგან ფსკერთან $\text{Slope}\to 0$!).</li>
+          <li>🏓 <strong>ზღვრული $\eta = 1.00$ (კედლიდან კედელზე ხტუნვა):</strong> $w_1 = 0 - 1(-4) = 4 \;(L=4, \text{Slope}=+4) \implies w_2 = 4 - 1(+4) = 0$. ბურთი სამუდამოდ დახტის $0 \leftrightarrow 4$-ს შორის!</li>
+          <li>💥 <strong>დიდი $\eta = 1.50$ (განშლადობა / Divergence):</strong> $w: 0 \to +6 \to -6 \to +18$, ხოლო $L: 4 \to 16 \to 64 \to 256$ (ყოველ ნაბიჯზე მოპირდაპირე კედელზე 2-ჯერ მაღლა ახტება!).</li>
+          <li>⛰️ <strong>ლოკალური vs გლობალური მინიმუმი (2-ღრმულიანი არაწრფივი ქსელი — MLP):</strong>
+            <ul>
+              <li>მარცხენა ღრმული (<strong>ლოკალური მინიმუმი</strong>): $w \approx -0.93,\; L \approx \mathbf{1.48}$ ($\text{Slope}=0$).</li>
+              <li>მარჯვენა ღრმული (<strong>გლობალური მინიმუმი</strong>): $w \approx +1.06,\; L \approx \mathbf{0.49}$ ($\text{Slope}=0$).</li>
+              <li>თუ დავიწყებთ $w_0=-1.6$-დან, ბურთი ჩავა $w=-0.93$-ში, სადაც $\text{Slope}=0 \implies w_{\text{new}} = -0.93 - \eta\cdot 0 = -0.93$ — <strong>სამუდამოდ გაიჭედა ლოკალურ მინიმუმში!</strong> წრფივ რეგრესიაში კი $\text{MSE}(w)$ ყოველთვის $w^2$-ის პარაბოლაა (მხოლოდ 1 გლობალური ფსკერი!).</li>
+            </ul>
+          </li>
+        </ul>
+        <div class="code-block">scaler = StandardScaler() &nbsp;# GD-სა და SGDRegressor-ის წინ სავალდებულოა!<br>w = w - lr * (-2.0 / n) * np.sum((y - y_hat) * x)</div>
+      </div>
+    </div>
+
+    <!-- Section 2: Interactive Week 9 Visualizer -->
+    <div class="card card-indigo" style="margin-bottom: 24px;">
+      <h3>ინტერაქციული ვიზუალიზაცია: Learning Rate-ის ანიმაცია წრფის მორგებაზე <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
+      <div class="grid" style="margin-bottom: 0; align-items: start;">
+        <div style="min-width:0;">
+          <p style="font-size:0.88rem; color:var(--text-muted);">დააჭირეთ <strong>▶ გაშვებას</strong> და დააკვირდით, როგორ ბრუნავს გრადიენტული დაშვების წრფე სტანდარტიზებულ მონაცემებზე ($w_0=-1.2, b_0=0.8$-დან):</p>
+          <div class="viz-controls" style="margin-top:10px;">
+            <button class="btn" id="w9-play">▶ გაშვება</button>
+            <button class="btn" id="w9-step">⏭ 1 ნაბიჯი</button>
+            <button class="btn" id="w9-reset">↺ თავიდან</button>
+          </div>
+          <div class="viz-controls">
+            <button class="btn" data-w9-lr="0.015" aria-pressed="false">🐢 ნელი (0.015)</button>
+            <button class="btn" data-w9-lr="0.25" aria-pressed="true">🎯 ოპტიმალური (0.25)</button>
+            <button class="btn" data-w9-lr="1.06" aria-pressed="false">💥 განშლადობა (1.06)</button>
+          </div>
+          <div class="viz-slider">
+            <label for="w9-lr">სწავლის ტემპი ($\eta$)</label>
+            <input id="w9-lr" type="range" min="0.005" max="1.10" step="0.005" value="0.25">
+            <output id="w9-lrv">0.250</output>
+          </div>
+          <div class="viz-readout">
+            <span class="viz-chip">ეპოქა<b id="w9-ep">0</b></span>
+            <span class="viz-chip">წონა $w$<b id="w9-w">-1.20</b></span>
+            <span class="viz-chip">MSE Loss<b id="w9-mse">–</b></span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">სრული 3-ნაწილიანი სიმულატორისთვის (OLS კვადრატები, ȳ-თან შედარება და Residual Plot + PolynomialFeatures) გახსენით <a href="week_09/index.html" target="_blank" style="color:var(--accent-cyan); font-weight:600;">IX კვირის ინტერაქციული სიმულატორი ↗</a>.</p>
+        </div>
+        <div class="viz-stage">
+          <canvas id="w9-canvas" width="480" height="360" aria-label="Learning Rate-ის ეფექტი რეგრესიის წრფის მორგებაზე"></canvas>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">წყვეტილი ხაზი: OLS ოპტიმალური ფსკერი. ყვითელი/წითელი ხაზი: მიმდინარე GD წრფე.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: R^2 & Residual Analysis -->
+    <div class="grid grid-2">
+      <div class="card card-emerald">
+        <h3>$R^2$ მეტრიკა vs <code>DummyRegressor</code> <span class="badge badge-emerald">Recipe 11.2 &amp; 11.8</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">RMSE გვიჩვენებს შეცდომას ფასის ერთეულებში ($\sqrt{\text{MSE}}$), ხოლო <strong>$R^2$ (დეტერმინაციის კოეფიციენტი)</strong> გვეუბნება, დისპერსიის რა წილი ავხსენით „ზარმაც მოდელთან“ (<code>DummyRegressor(strategy="mean")</code>, საშუალო $\bar{y}$) შედარებით:</p>
+        <div class="formula-box">
+          $$R^2 = 1 - \frac{\sum_{i=1}^N (y_i - \hat{y}_i)^2}{\sum_{i=1}^N (y_i - \bar{y})^2}$$
+        </div>
+        <ul class="details">
+          <li><strong>კონკრეტული გათვლა 3 ბინაზე ($y=[100, 200, 300] \implies \bar{y}=200, \;\text{SS}_{\text{tot}} = (-100)^2 + 0^2 + 100^2 = 20{,}000$):</strong>
+            <ul>
+              <li><strong>კარგი მოდელი ($\hat{y}=[120, 200, 280]$):</strong> $\text{SS}_{\text{res}} = (-20)^2 + 0 + 20^2 = 800 \implies R^2 = 1 - \frac{800}{20{,}000} = \mathbf{+0.96}$ ($96\%$).</li>
+              <li><strong>Dummy ($\hat{y}=[200, 200, 200]$):</strong> $\text{SS}_{\text{res}} = 20{,}000 \implies R^2 = 1 - 1 = \mathbf{0.00}$.</li>
+              <li><strong>უკუღმა/აფეთქებული მოდელი ($\hat{y}=[300, 200, 100]$):</strong> $\text{SS}_{\text{res}} = (-200)^2 + 0 + 200^2 = 80{,}000 \implies R^2 = 1 - \frac{80{,}000}{20{,}000} = \mathbf{-3.00}$ <em>(საშუალოზე 4-ჯერ უარესი!)</em>.</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card card-rose">
+        <h3>ნაშთების ანალიზი (Residual Plot) <span class="badge badge-rose">Recipe 13.3</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">მაღალი $R^2$ (მაგ. $0.94$) არ იძლევა გარანტიას, რომ კავშირი წრფივია! ყოველთვის დახატეთ $\hat{y}$ vs $e = y - \hat{y}$:</p>
+        <ul class="details">
+          <li>✔ <strong>ქაოსური ღრუბელი $0$-ის გარშემო (თანაბარი გაფანტულობა):</strong> ჯანსაღი წრფივი მოდელი — წრფემ კანონზომიერება სწორად დაიჭირა.</li>
+          <li>❌ <strong>U-სებრი თაღი / რკალი (კონკრეტული 5 წერტილი):</strong> თუ $x=[-2,-1,0,1,2]$ და $y=x^2=[4,1,0,1,4]$, ჰორიზონტალური წრფეა $\hat{y}=2$, ხოლო ნაშთები $e = y - \hat{y} = [\mathbf{+2, -1, -2, -1, +2}]$ (კიდეებზე $+2$, შუაში $-2$ $\implies$ U-თაღი!). <strong>გამოსავალი:</strong> <code>PolynomialFeatures(degree=2)</code> ($\hat{y}=b+w_1 x+w_2 x^2$).</li>
+          <li>⚠️ <strong>ძაბრის ფორმა (მარცხნივ ვიწრო, მარჯვნივ გაშლილი):</strong> პატარა ფასებზე მოდელი ზუსტია, მაგრამ ძვირადღირებულ ობიექტებზე შეცდომა იზრდება.</li>
+        </ul>
+        <div class="code-block">Pipeline([("poly", PolynomialFeatures(degree=2, include_bias=False)), ("lin", LinearRegression())])</div>
+      </div>
+    </div>
+
+    <!-- Section 4: Fence-Building Table -->
+    <div class="card card-indigo">
+      <h3>საზღვრების გავლება (Fence-Building): კლასიფიკაცია (I–VII) vs წრფივი რეგრესია (IX)</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>კრიტერიუმი</th>
+              <th>კლასიფიკაცია (Perceptron / SVM / MLP)</th>
+              <th>წრფივი რეგრესია (LinearRegression / OLS)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>გამომავალი ($y$)</strong></td>
+              <td>დისკრეტული კლასი ($0$ ან $1$)</td>
+              <td><strong>უწყვეტი რიცხვი</strong> (მაგ. ფასი, მანძილი, ტემპერატურა)</td>
+            </tr>
+            <tr>
+              <td><strong>აქტივაცია</strong></td>
+              <td><code>Step</code> / <code>Sigmoid</code> / <code>ReLU</code></td>
+              <td><strong>უწყვეტი იგივეობრივი</strong> ($\hat{y} = \mathbf{w}\cdot\mathbf{x} + b$, Step-ის გარეშე!)</td>
+            </tr>
+            <tr>
+              <td><strong>რას ზომავს წრფე?</strong></td>
+              <td>გამყოფ საზღვარს კლასებს შორის (SVM: $90^\circ$ მინდორი)</td>
+              <td>ტრენდის ღერძს წერტილებს შორის; შეცდომაა <strong>ვერტიკალური</strong> ნაშთი $y_i - \hat{y}_i$</td>
+            </tr>
+            <tr>
+              <td><strong>შეფასების მეტრიკები</strong></td>
+              <td>Accuracy, $F_1$, ROC-AUC (არასოდეს უარყოფითი)</td>
+              <td>MSE / RMSE და <strong>$R^2$</strong> (შეიძლება $&lt; 0$ იყოს <code>DummyRegressor</code>-ზე უარეს დროს!)</td>
+            </tr>
+            <tr>
+              <td><strong>ლანდშაფტი (GD)</strong></td>
+              <td>SVM: ამოზნექილი (1 მინიმუმი); MLP: მრავალი ლოკალური მინიმუმი</td>
+              <td><strong>ამოზნექილი თასი (Convex):</strong> მხოლოდ 1 გლობალური მინიმუმი (0 ლოკალური)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 0b: WEEK 7 (SUPPORT VECTOR MACHINES, MARGIN, C & KERNELS) -->
+  <!-- ============================================================ -->
+  <div id="tab-week7" class="tab-content">
 
     <!-- Section 1: Maximum Margin ("Widest Street") & Support Vectors -->
     <div class="card card-cyan" style="margin-bottom: 24px;">
@@ -1146,7 +1541,7 @@
       <!-- Learning Rate Regimes -->
       <div class="card card-amber">
         <h3>სწავლის ტემპი (Learning Rate) — ნაბიჯის ზომა <span class="badge badge-amber">Goldilocks ეფექტი</span></h3>
-        <p style="font-size:0.88rem; color:var(--text-muted);">თუ წარმოებული გვეუბნება <strong>საით წავიდეთ</strong> (მიმართულებას), სწავლის ტემპი $\eta$ (`learning_rate`) განსაზღვრავს <strong>რამხელა ნაბიჯი გადავდგათ</strong>:</p>
+        <p style="font-size:0.88rem; color:var(--text-muted);">თუ წარმოებული გვეუბნება <strong>საით წავიდეთ</strong> (მიმართულებას), სწავლის ტემპი $\eta$ (<code>learning_rate</code>) განსაზღვრავს <strong>რამხელა ნაბიჯი გადავდგათ</strong>:</p>
         <ul class="details" style="margin-top:10px;">
           <li>🐢 <strong>ძალიან პატარა ($\eta = 0.001$ — „ჭიანჭველის ნაბიჯები“):</strong> ალგორითმი სწორ მხარეს მიდის, მაგრამ უკიდურესად პატარა ნაბიჯებით; სასწავლო დრო (ეპოქები) იწურება იქამდე, სანამ ფსკერს მიაღწევს.</li>
           <li>🎯 <strong>ოპტიმალური ($\eta = 0.1$ — „ოქროს შუალედი“):</strong> როცა ფერდობი ციცაბოა, დგამს დიდ ნაბიჯებს, ხოლო ფსკერთან მიახლოებისას ნელდება და სწრაფად ჩერდება მინიმუმში.</li>
@@ -1189,7 +1584,7 @@
             <tr>
               <td><strong>სწავლების ტიპი</strong></td>
               <td><strong>Lazy Learner (ზარმაცი):</strong> წვრთნისას არაფერს სწავლობს, უბრალოდ იმახსოვრებს მთელ სასწავლო ცხრილს.</td>
-              <td><strong>Eager / Parametric Learner:</strong> წვრთნისას (`fit`) პოულობს კანონზომიერებას — ოპტიმალურ წონებს ($\mathbf{w}, b$).</td>
+              <td><strong>Eager / Parametric Learner:</strong> წვრთნისას (<code>fit</code>) პოულობს კანონზომიერებას — ოპტიმალურ წონებს ($\mathbf{w}, b$).</td>
             </tr>
             <tr>
               <td><strong>მეხსიერება (მაგ. $1{,}000{,}000 \times 10$)</strong></td>
@@ -1197,7 +1592,7 @@
               <td>სწავლის შემდეგ ივიწყებს ცხრილს და ინახავს მხოლოდ $10$ წონას + $1$ წანაცვლებას = <strong>$11$ რიცხვს</strong> ($O(d)$)!</td>
             </tr>
             <tr>
-              <td><strong>პროგნოზის სისწრაფე (`predict`)</strong></td>
+              <td><strong>პროგნოზის სისწრაფე (<code>predict</code>)</strong></td>
               <td>ნელია — ახალ წერტილს სათითაოდ ადარებს ყველა არსებულ ჩანაწერს ($O(N \cdot d)$).</td>
               <td>მყისიერია — აკეთებს მხოლოდ ერთ სკალარულ ნამრავლს <code>np.dot(x, w) + b</code> ($O(d)$).</td>
             </tr>
@@ -1702,6 +2097,54 @@
               <td><code>SVC(kernel="rbf", C=1.0)</code></td>
               <td>არაწრფივი საზღვარი მაღალ განზომილებაში გადასვლით (მაგ. $x \to (x, x^2)$)</td>
             </tr>
+            <tr>
+              <td><strong>წრფივი რეგრესია (IX კვირა)</strong></td>
+              <td>$$\hat{y} = \mathbf{w}\cdot\mathbf{x} + b = w_1 x_1 + \dots + w_d x_d + b$$</td>
+              <td><code>LinearRegression().fit(X, y)</code></td>
+              <td>უწყვეტი რიცხვის პროგნოზი; <code>coef_</code> — $+1$ ერთეულის ეფექტი</td>
+            </tr>
+            <tr>
+              <td><strong>ნაშთი (Residual) &amp; RMSE</strong></td>
+              <td>$$e_i = y_i - \hat{y}_i, \quad \text{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^N e_i^2}$$</td>
+              <td><code>np.sqrt(mean_squared_error(y_test, y_pred))</code></td>
+              <td>ვერტიკალური აცდენა (საშუალო შეცდომა პირდაპირ $y$-ის ერთეულებში)</td>
+            </tr>
+            <tr>
+              <td><strong>დეტერმინაციის კოეფიციენტი ($R^2$)</strong></td>
+              <td>$$R^2 = 1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$$</td>
+              <td><code>r2_score(y_test, y_pred)</code></td>
+              <td>ახსნილი დისპერსიის წილი <code>DummyRegressor</code> ($\bar{y}$)-თან ($R^2&lt;0$ შესაძლებელია!)</td>
+            </tr>
+            <tr>
+              <td><strong>პერსონის კორელაცია (X კვირა)</strong></td>
+              <td>$$r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}$$</td>
+              <td><code>X_train.corr()</code></td>
+              <td>წრფივი კავშირი $[-1, +1]$ ($r=0$ U-ფორმაზე!)</td>
+            </tr>
+            <tr>
+              <td><strong>VIF — მულტიკოლინეარობა (X)</strong></td>
+              <td>$$\text{VIF}_j = \frac{1}{1 - R_j^2}$$</td>
+              <td><code>1 / (1 - reg.score(X_other, x_j))</code></td>
+              <td>$\text{VIF}=1$ (სუფთა); $\text{VIF}\ge 10$ (საგანგაშო!)</td>
+            </tr>
+            <tr>
+              <td><strong>Bias-Variance დაშლა (X)</strong></td>
+              <td>$$\text{Test Err} = \text{Bias}^2 + \text{Variance} + \sigma^2$$</td>
+              <td><code>Train RMSE</code> vs <code>Test RMSE</code> / <code>GridSearchCV</code></td>
+              <td>სიჯიუტე (Underfit) vs მერყეობა (Overfit / Collinear)</td>
+            </tr>
+            <tr>
+              <td><strong>Ridge რეგრესია — $L_2$ (XI)</strong></td>
+              <td>$$\text{Loss} = \text{MSE} + \alpha \sum_{j=1}^{d} w_j^2$$</td>
+              <td><code>Pipeline([("sc", StandardScaler()), ("r", Ridge(alpha=10))])</code></td>
+              <td>ამცირებს ყველა წონას ($w_j \ne 0$), უყოფს ტყუპებს ($\alpha \approx 1/C$)</td>
+            </tr>
+            <tr>
+              <td><strong>Lasso რეგრესია — $L_1$ (XI)</strong></td>
+              <td>$$\text{Loss} = \text{MSE} + \alpha \sum_{j=1}^{d} |w_j|$$</td>
+              <td><code>Pipeline([("sc", StandardScaler()), ("l", Lasso(alpha=0.1))])</code></td>
+              <td>ზედმეტ და ხმაურიან სვეტებს სვამს ზუსტად $0$-ზე!</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -1713,6 +2156,68 @@
   <!-- ============================================================ -->
   <div id="tab-code" class="tab-content">
     <div class="grid grid-2">
+      <!-- Week 11: Ridge, Lasso & GridSearchCV -->
+      <div class="card card-cyan">
+        <h3>XI კვირა: Ridge ($L_2$), Lasso ($L_1$) &amp; GridSearchCV</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Cookbook Recipes 4.2, 12.1, 12.3, 13.4, 13.5 — სკალირება + $\alpha$-ს შერჩევა გაჟონვის გარეშე:</p>
+        <div class="code-block" style="color:#e2e8f0; line-height:1.5;">
+<span style="color:#f472b6;">import</span> numpy <span style="color:#f472b6;">as</span> np<br>
+<span style="color:#f472b6;">from</span> sklearn.pipeline <span style="color:#f472b6;">import</span> Pipeline<br>
+<span style="color:#f472b6;">from</span> sklearn.preprocessing <span style="color:#f472b6;">import</span> StandardScaler<br>
+<span style="color:#f472b6;">from</span> sklearn.linear_model <span style="color:#f472b6;">import</span> Ridge, Lasso<br>
+<span style="color:#f472b6;">from</span> sklearn.model_selection <span style="color:#f472b6;">import</span> GridSearchCV<br><br>
+<span style="color:#64748b;"># 1. StandardScaler აუცილებელია Ridge/Lasso-ს წინ!</span><br>
+pipe = Pipeline([(<span style="color:#a78bfa;">"scaler"</span>, StandardScaler()), (<span style="color:#a78bfa;">"lasso"</span>, Lasso(max_iter=<span style="color:#38bdf8;">10000</span>))])<br><br>
+<span style="color:#64748b;"># 2. ლოგარითმული ბადე და 5-Fold CV მხოლოდ X_train-ზე</span><br>
+grid = GridSearchCV(pipe, {<span style="color:#a78bfa;">"lasso__alpha"</span>: np.logspace(<span style="color:#38bdf8;">-3</span>, <span style="color:#38bdf8;">0.5</span>, <span style="color:#38bdf8;">20</span>)}, cv=<span style="color:#38bdf8;">5</span>, scoring=<span style="color:#a78bfa;">"r2"</span>)<br>
+grid.fit(X_train, y_train)<br>
+coefs = grid.best_estimator_.named_steps[<span style="color:#a78bfa;">"lasso"</span>].coef_  <span style="color:#64748b;"># ზედმეტები == 0!</span>
+        </div>
+      </div>
+      <!-- Week 10: Correlation Filter & VIF -->
+      <div class="card card-amber">
+        <h3>X კვირა: კორელაცია, VIF &amp; Feature Selection</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Cookbook Recipe 10.3 და VIF შაბლონი გაჟონვის გარეშე (მხოლოდ <code>X_train</code>-ზე):</p>
+        <div class="code-block" style="color:#e2e8f0; line-height:1.5;">
+<span style="color:#f472b6;">import</span> numpy <span style="color:#f472b6;">as</span> np<br>
+<span style="color:#f472b6;">from</span> sklearn.linear_model <span style="color:#f472b6;">import</span> LinearRegression<br><br>
+<span style="color:#64748b;"># 1. კორელაციის ზედა სამკუთხედი (Recipe 10.3: .astype(bool), არა np.bool!)</span><br>
+corr = X_train.corr().abs()<br>
+upper = corr.where(np.triu(np.ones(corr.shape), k=<span style="color:#38bdf8;">1</span>).astype(bool))<br>
+to_drop = [c <span style="color:#f472b6;">for</span> c <span style="color:#f472b6;">in</span> upper.columns <span style="color:#f472b6;">if</span> any(upper[c] &gt; <span style="color:#38bdf8;">0.85</span>)]<br>
+X_tr_clean = X_train.drop(columns=to_drop)<br><br>
+<span style="color:#64748b;"># 2. VIF შემოწმება (თუ VIF &gt; 5-10 -&gt; წაშალეთ ტყუპი სვეტი)</span><br>
+r2_j = LinearRegression().fit(X_other, x_j).score(X_other, x_j)<br>
+vif_j = <span style="color:#38bdf8;">1.0</span> / (<span style="color:#38bdf8;">1.0</span> - r2_j)
+        </div>
+      </div>
+
+      <!-- Week 9: Linear Regression, DummyRegressor, R2 & PolynomialFeatures -->
+      <div class="card card-emerald">
+        <h3>IX კვირა: წრფივი რეგრესია, $R^2$ &amp; ნაშთების გამოსწორება</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Cookbook-ის 11-ე და 13-ე თავების (Recipes 11.2, 11.8, 13.1, 13.3) პრაქტიკული შაბლონი:</p>
+        <div class="code-block" style="color:#e2e8f0; line-height:1.5;">
+<span style="color:#f472b6;">import</span> numpy <span style="color:#f472b6;">as</span> np<br>
+<span style="color:#f472b6;">from</span> sklearn.pipeline <span style="color:#f472b6;">import</span> Pipeline<br>
+<span style="color:#f472b6;">from</span> sklearn.dummy <span style="color:#f472b6;">import</span> DummyRegressor<br>
+<span style="color:#f472b6;">from</span> sklearn.linear_model <span style="color:#f472b6;">import</span> LinearRegression<br>
+<span style="color:#f472b6;">from</span> sklearn.preprocessing <span style="color:#f472b6;">import</span> PolynomialFeatures<br>
+<span style="color:#f472b6;">from</span> sklearn.metrics <span style="color:#f472b6;">import</span> mean_squared_error, r2_score<br><br>
+<span style="color:#64748b;"># 1. ზარმაცი Baseline საშუალო პროგნოზი (Recipe 11.2)</span><br>
+dummy = DummyRegressor(strategy=<span style="color:#a78bfa;">"mean"</span>).fit(X_train, y_train)<br><br>
+<span style="color:#64748b;"># 2. მარტივი (1D -> [["area"]]) ან მრავალცვლადიანი რეგრესია (Recipe 13.1)</span><br>
+lin = LinearRegression().fit(X_train, y_train)<br>
+print(lin.coef_, lin.intercept_)<br><br>
+<span style="color:#64748b;"># 3. შეფასება სატესტო შერჩევაზე (Recipe 11.8: სიმართლე პირველია!)</span><br>
+y_pred = lin.predict(X_test)<br>
+rmse = np.sqrt(mean_squared_error(y_test, y_pred))<br>
+r2 = r2_score(y_test, y_pred)<br>
+residuals = y_test - y_pred  <span style="color:#64748b;"># plt.scatter(y_pred, residuals)</span><br><br>
+<span style="color:#64748b;"># 4. თუ ნაშთები U-სებრია: PolynomialFeatures (Recipe 13.3)</span><br>
+poly_pipe = Pipeline([(<span style="color:#a78bfa;">"poly"</span>, PolynomialFeatures(degree=<span style="color:#38bdf8;">2</span>, include_bias=<span style="color:#38bdf8;">False</span>)), (<span style="color:#a78bfa;">"lin"</span>, LinearRegression())]).fit(X_train, y_train)
+        </div>
+      </div>
+
       <!-- Week 7: Support Vector Machines (Recipes 17.1-17.5) -->
       <div class="card card-cyan">
         <h3>VII კვირა: SVM (Linear, RBF, Support Vectors &amp; Probabilities)</h3>
@@ -2276,6 +2781,307 @@ print(<span style="color:#a78bfa;">f"PCA({n_95}D) CV: {scores.mean():.4f}"</span
     modeBtns.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     draw();
   }));
+  new ResizeObserver(draw).observe(cv);
+})();
+</script>
+
+<!-- Week 9 visualization: Linear Regression Learning Rate animation -->
+<script>
+(function () {
+  const cv = document.getElementById('w9-canvas');
+  if (!cv) return;
+  const sl = document.getElementById('w9-lr'), outLr = document.getElementById('w9-lrv');
+  const outEp = document.getElementById('w9-ep'), outW = document.getElementById('w9-w'), outMse = document.getElementById('w9-mse');
+  const playBtn = document.getElementById('w9-play'), stepBtn = document.getElementById('w9-step'), resetBtn = document.getElementById('w9-reset');
+  const lrBtns = document.querySelectorAll('[data-w9-lr]');
+  const COLORS = { bg: '#0b1220', grid: '#1e293b', axis: '#475569', pts: '#38bdf8', opt: '#94a3b8', line: '#fbbf24', err: '#fb7185', text: '#94a3b8' };
+
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const r = rng(42), raw = [];
+  for (let i = 0; i < 42; i++) {
+    const x = -1.7 + (i / 41) * 3.4;
+    raw.push({ x, y: 0.90 * x + (r() + r() - 1.0) * 0.45 });
+  }
+  const mx = raw.reduce((s, p) => s + p.x, 0) / raw.length;
+  const my = raw.reduce((s, p) => s + p.y, 0) / raw.length;
+  const sx = Math.sqrt(raw.reduce((s, p) => s + (p.x - mx) ** 2, 0) / raw.length);
+  const sy = Math.sqrt(raw.reduce((s, p) => s + (p.y - my) ** 2, 0) / raw.length);
+  const pts = raw.map(p => ({ x: (p.x - mx) / sx, y: (p.y - my) / sy }));
+  let num = 0, den = 0;
+  for (const p of pts) { num += p.x * p.y; den += p.x * p.x; }
+  const wOpt = num / den;
+
+  let w = -1.2, b = 0.8, ep = 0, timer = null;
+
+  function calcMse(wt, bt) {
+    let s = 0;
+    for (const p of pts) { const e = p.y - (wt * p.x + bt); s += e * e; }
+    return s / pts.length;
+  }
+  function stop() { clearInterval(timer); timer = null; playBtn.textContent = '▶ გაშვება'; }
+  function reset() { stop(); w = -1.2; b = 0.8; ep = 0; draw(); }
+  function step() {
+    const lr = +sl.value, n = pts.length;
+    let dw = 0, db = 0;
+    for (const p of pts) { const e = p.y - (w * p.x + b); dw += (-2 / n) * e * p.x; db += (-2 / n) * e; }
+    w -= lr * dw; b -= lr * db; ep++;
+    if (Math.abs(w) > 50 || !isFinite(w)) { w = Math.sign(w || 1) * 50; stop(); }
+    draw();
+  }
+  function draw() {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.round(rect.width), ch = Math.round(cw * 0.75);
+    cv.width = cw * dpr; cv.height = ch * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pad = 28, X = x => pad + ((x + 2.3) / 4.6) * (cw - 2 * pad), Y = y => ch - pad - ((y + 3.0) / 6.0) * (ch - 2 * pad);
+    const lr = +sl.value;
+    outLr.textContent = lr.toFixed(3);
+    outEp.textContent = ep;
+    outW.textContent = w.toFixed(2);
+    const mse = calcMse(w, b);
+    outMse.textContent = mse > 999 ? mse.toExponential(1) : mse.toFixed(3);
+
+    ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (let g = -2; g <= 2; g++) { ctx.moveTo(X(g), pad); ctx.lineTo(X(g), ch - pad); ctx.moveTo(pad, Y(g)); ctx.lineTo(cw - pad, Y(g)); }
+    ctx.stroke();
+
+    ctx.save(); ctx.strokeStyle = COLORS.opt; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(X(-2.3), Y(wOpt * -2.3)); ctx.lineTo(X(2.3), Y(wOpt * 2.3)); ctx.stroke(); ctx.restore();
+
+    for (const p of pts) {
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3.6, 0, 2 * Math.PI);
+      ctx.fillStyle = COLORS.pts; ctx.fill();
+    }
+    ctx.strokeStyle = lr >= 1.0 ? COLORS.err : COLORS.line;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(X(-2.3), Y(w * -2.3 + b)); ctx.lineTo(X(2.3), Y(w * 2.3 + b)); ctx.stroke();
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (timer) return stop();
+    playBtn.textContent = '⏸ პაუზა';
+    timer = setInterval(() => { if (ep >= 25) return stop(); step(); }, 230);
+  });
+  stepBtn.addEventListener('click', () => { stop(); step(); });
+  resetBtn.addEventListener('click', reset);
+  sl.addEventListener('input', () => { lrBtns.forEach(o => o.setAttribute('aria-pressed', 'false')); reset(); });
+  lrBtns.forEach(btn => btn.addEventListener('click', () => {
+    lrBtns.forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+    sl.value = btn.dataset.w9Lr;
+    reset();
+  }));
+  reset();
+  new ResizeObserver(draw).observe(cv);
+})();
+</script>
+
+<!-- Week 10 visualization: Multicollinearity sign-flip & VIF -->
+<script>
+(function () {
+  const cv = document.getElementById('w10-canvas');
+  if (!cv) return;
+  const sl = document.getElementById('w10-r'), outR = document.getElementById('w10-rv');
+  const outVif = document.getElementById('w10-vif'), outW1 = document.getElementById('w10-w1'), outW2 = document.getElementById('w10-w2');
+  const sampleBtn = document.getElementById('w10-sample');
+  const rBtns = document.querySelectorAll('[data-w10-r]');
+  const COLORS = { bg: '#0b1220', grid: '#1e293b', axis: '#475569', w1: '#fbbf24', w2: '#fb7185', opt: '#34d399', text: '#e2e8f0', muted: '#94a3b8' };
+
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randn(r) { return Math.sqrt(-2 * Math.log(Math.max(1e-7, r()))) * Math.cos(2 * Math.PI * r()); }
+  let sampleSeed = 3;
+
+  function draw() {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.round(rect.width), ch = Math.round(cw * 0.66);
+    cv.width = cw * dpr; cv.height = ch * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const rVal = +sl.value;
+    outR.textContent = rVal.toFixed(3);
+    const vif = 1 / Math.max(1 - rVal * rVal, 1e-4);
+    outVif.textContent = vif > 500 ? '>500' : vif.toFixed(1);
+
+    const rnd = rng(sampleSeed * 997 + 19);
+    const s = Math.sqrt(Math.max(1e-5, 1 - rVal * rVal));
+    let s11 = 0, s12 = 0, s22 = 0, sy1 = 0, sy2 = 0;
+    for (let i = 0; i < 20; i++) {
+      const x1 = randn(rnd), x2 = rVal * x1 + s * randn(rnd);
+      const y = 2.0 * x1 + 0.34 * randn(rnd);
+      s11 += x1 * x1; s12 += x1 * x2; s22 += x2 * x2;
+      sy1 += x1 * y; sy2 += x2 * y;
+    }
+    const det = Math.max(s11 * s22 - s12 * s12, 1e-7);
+    const w1 = (s22 * sy1 - s12 * sy2) / det;
+    const w2 = (s11 * sy2 - s12 * sy1) / det;
+    outW1.textContent = (w1 >= 0 ? '+' : '') + w1.toFixed(2);
+    outW2.textContent = (w2 >= 0 ? '+' : '') + w2.toFixed(2);
+
+    ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, cw, ch);
+    const maxB = 7.0, pad = 34, zeroY = ch / 2;
+    const Y = v => zeroY - (Math.max(-maxB, Math.min(maxB, v)) / maxB) * (ch / 2 - pad);
+
+    ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1; ctx.beginPath();
+    [-4, -2, 0, 2, 4].forEach(g => { ctx.moveTo(pad, Y(g)); ctx.lineTo(cw - pad, Y(g)); });
+    ctx.stroke();
+
+    ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(pad, zeroY); ctx.lineTo(cw - pad, zeroY); ctx.stroke();
+
+    ctx.save(); ctx.strokeStyle = COLORS.opt; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(pad, Y(2)); ctx.lineTo(cw - pad, Y(2)); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = COLORS.opt; ctx.font = '11px sans-serif';
+    ctx.fillText('ჭეშმარიტი w₁* = +2.0', pad + 4, Y(2) - 6);
+
+    const bw = Math.min(64, cw * 0.18), cx1 = cw * 0.32 - bw / 2, cx2 = cw * 0.68 - bw / 2;
+    [[cx1, w1, 'w₁ (მთავარი)', COLORS.w1], [cx2, w2, 'w₂ (ტყუპი)', COLORS.w2]].forEach(([bx, val, lbl, col]) => {
+      const yT = Math.min(zeroY, Y(val)), yB = Math.max(zeroY, Y(val));
+      ctx.fillStyle = col;
+      ctx.fillRect(bx, yT, bw, Math.max(3, yB - yT));
+      ctx.fillStyle = COLORS.text; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+      ctx.fillText((val >= 0 ? '+' : '') + val.toFixed(2), bx + bw / 2, val >= 0 ? yT - 7 : yB + 16);
+      ctx.fillStyle = COLORS.muted; ctx.font = '12px sans-serif';
+      ctx.fillText(lbl, bx + bw / 2, ch - 10);
+    });
+    ctx.textAlign = 'left';
+  }
+
+  sampleBtn.addEventListener('click', () => { sampleSeed++; draw(); });
+  sl.addEventListener('input', () => { rBtns.forEach(o => o.setAttribute('aria-pressed', 'false')); draw(); });
+  rBtns.forEach(btn => btn.addEventListener('click', () => {
+    rBtns.forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+    sl.value = btn.dataset.w10R;
+    draw();
+  }));
+  draw();
+  new ResizeObserver(draw).observe(cv);
+})();
+</script>
+
+<script>
+(() => {
+  const cv = document.getElementById('w11-canvas');
+  if (!cv) return;
+  const sl = document.getElementById('w11-a');
+  const outA = document.getElementById('w11-av');
+  const outW1 = document.getElementById('w11-w1');
+  const outW2 = document.getElementById('w11-w2');
+  const outTer = document.getElementById('w11-ter');
+  const altBtn = document.getElementById('w11-alt');
+  const mBtns = document.querySelectorAll('[data-w11-m]');
+  let mode = 'ridge', useAlt = false;
+
+  const COLORS = {
+    bg: '#141720', grid: '#242938', axis: '#64748b',
+    w1: '#38bdf8', w2: '#fbbf24', opt: '#34d399', zero: '#94a3b8',
+    text: '#f8fafc', muted: '#94a3b8'
+  };
+
+  function solve(alpha) {
+    const x1 = [10, 20, 30, 40], x2 = [12, 22.5, 31.5, 42];
+    const y = useAlt ? [20, 38, 62, 80] : [20, 42, 58, 80];
+    const d1 = [-15, -5, 5, 15], d2 = [-15, -4.5, 4.5, 15], dy = y.map(v => v - 50);
+    let w1 = 0, w2 = 0;
+    if (mode === 'ridge' || alpha === 0) {
+      const s11 = 500 + alpha, s22 = 490.5 + alpha, s12 = 495;
+      const sy1 = d1.reduce((a, v, i) => a + v * dy[i], 0);
+      const sy2 = d2.reduce((a, v, i) => a + v * dy[i], 0);
+      const det = s11 * s22 - s12 * s12;
+      w1 = (s22 * sy1 - s12 * sy2) / det;
+      w2 = (s11 * sy2 - s12 * sy1) / det;
+    } else {
+      const m1 = 125, m2 = 490.5 / 4;
+      let r = dy.slice();
+      for (let it = 0; it < 3000; it++) {
+        const r1 = (d1.reduce((a, v, i) => a + v * r[i], 0) / 4) + m1 * w1;
+        const nw1 = r1 > alpha ? (r1 - alpha) / m1 : (r1 < -alpha ? (r1 + alpha) / m1 : 0);
+        if (nw1 !== w1) { for (let i = 0; i < 4; i++) r[i] -= (nw1 - w1) * d1[i]; w1 = nw1; }
+        const r2 = (d2.reduce((a, v, i) => a + v * r[i], 0) / 4) + m2 * w2;
+        const nw2 = r2 > alpha ? (r2 - alpha) / m2 : (r2 < -alpha ? (r2 + alpha) / m2 : 0);
+        if (nw2 !== w2) { for (let i = 0; i < 4; i++) r[i] -= (nw2 - w2) * d2[i]; w2 = nw2; }
+      }
+    }
+    const b = 50 - (25 * w1 + 27 * w2);
+    return { w1, w2, ter: 50 * w1 + 65 * w2 + b };
+  }
+
+  function draw() {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.round(rect.width), ch = Math.round(cw * 0.62);
+    cv.width = cw * dpr; cv.height = ch * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const alpha = +sl.value;
+    outA.textContent = alpha.toFixed(1);
+    const { w1, w2, ter } = solve(alpha);
+    const fmt = v => Math.abs(v) < 1e-3 ? '0.00' : (v > 0 ? '+' : '') + v.toFixed(2);
+    outW1.textContent = fmt(w1);
+    outW2.textContent = fmt(w2);
+    outTer.textContent = '$' + ter.toFixed(1) + 'k';
+
+    ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, cw, ch);
+    const maxB = 6.5, pad = 32, zeroY = ch * 0.54;
+    const Y = v => zeroY - (Math.max(-maxB, Math.min(maxB, v)) / maxB) * (ch * 0.40);
+
+    ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1; ctx.beginPath();
+    [-4, -2, 2, 4].forEach(g => { ctx.moveTo(pad, Y(g)); ctx.lineTo(cw - pad, Y(g)); });
+    ctx.stroke();
+
+    ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(pad, zeroY); ctx.lineTo(cw - pad, zeroY); ctx.stroke();
+
+    ctx.save(); ctx.strokeStyle = COLORS.opt; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad, Y(1)); ctx.lineTo(cw - pad, Y(1)); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = COLORS.opt; ctx.font = '11px sans-serif';
+    ctx.fillText('თანაბარი (+1, +1)', pad + 4, Y(1) - 5);
+
+    const bw = Math.min(64, cw * 0.18), cx1 = cw * 0.33 - bw / 2, cx2 = cw * 0.67 - bw / 2;
+    [[cx1, w1, 'w₁ (შიდა)', COLORS.w1], [cx2, w2, 'w₂ (აივნით)', COLORS.w2]].forEach(([bx, val, lbl, col]) => {
+      const yT = Math.min(zeroY, Y(val)), yB = Math.max(zeroY, Y(val));
+      ctx.fillStyle = Math.abs(val) < 1e-3 ? COLORS.zero : col;
+      ctx.fillRect(bx, yT, bw, Math.max(3, yB - yT));
+      ctx.fillStyle = COLORS.text; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(Math.abs(val) < 1e-3 ? '0.00 [0!]' : fmt(val), bx + bw / 2, val >= 0 ? yT - 7 : yB + 15);
+      ctx.fillStyle = COLORS.muted; ctx.font = '12px sans-serif';
+      ctx.fillText(lbl, bx + bw / 2, ch - 9);
+    });
+    ctx.textAlign = 'left';
+  }
+
+  sl.addEventListener('input', draw);
+  altBtn.addEventListener('click', () => {
+    useAlt = !useAlt;
+    altBtn.setAttribute('aria-pressed', String(useAlt));
+    altBtn.textContent = useAlt ? '🔄 y_alt ხმაური: ON' : '🔄 y_alt ხმაური: OFF';
+    draw();
+  });
+  mBtns.forEach(btn => btn.addEventListener('click', () => {
+    mBtns.forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+    mode = btn.dataset.w11M;
+    sl.value = mode === 'ridge' ? '10.0' : '2.0';
+    draw();
+  }));
+  draw();
   new ResizeObserver(draw).observe(cv);
 })();
 </script>

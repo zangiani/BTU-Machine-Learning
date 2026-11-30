@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IX კვირა: წრფივი რეგრესია — ინტერაქციული სიმულატორი</title>
+<style>
+:root{
+  --bg:#f6f6f2; --surface:#ffffff; --surface2:#f2f2ed; --text:#1b1d22; --muted:#5d626d; --border:#e1e1da; --grid:#ecece5;
+  --c-input:#2563eb; --c-weight:#d97706; --c-bias:#7c3aed; --c-output:#059669; --c-target:#0e7490;
+  --c-error:#dc2626; --c-slope:#db2777; --c-signal:#f59e0b;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038; --grid:#252930;
+    --c-input:#60a5fa; --c-weight:#fbbf24; --c-bias:#a78bfa; --c-output:#34d399; --c-target:#22d3ee;
+    --c-error:#f87171; --c-slope:#f472b6; --c-signal:#fcd34d;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038; --grid:#252930;
+  --c-input:#60a5fa; --c-weight:#fbbf24; --c-bias:#a78bfa; --c-output:#34d399; --c-target:#22d3ee;
+  --c-error:#f87171; --c-slope:#f472b6; --c-signal:#fcd34d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+header.hero{padding:48px 0 22px}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:0 0 12px;letter-spacing:-.025em}
+.hero .lead{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:780px;margin:0 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding:9px 16px;align-items:center;scrollbar-width:none}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:14px;padding:6px 12px;border-radius:999px;transition:all .2s}
+nav.toc a:hover{color:var(--text)}
+nav.toc a.active{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border)}
+nav.toc .sp{flex:1}
+section.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:32px;margin:28px 0;box-shadow:var(--shadow)}
+@media(max-width:640px){section.card{padding:20px 14px;border-radius:16px}}
+.eyebrow{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h2{font-size:clamp(24px,3.2vw,32px);margin:4px 0 14px;line-height:1.18;letter-spacing:-.015em}
+p{margin:0 0 14px}
+.theory{max-width:800px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:780px){.cols{grid-template-columns:1fr}}
+.formula{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;margin:14px 0;overflow-x:auto;line-height:1.8}
+.sim{margin-top:20px;border:1px solid var(--border);border-radius:18px;padding:16px;background:var(--surface2)}
+.simhead{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13.5px;margin-bottom:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.simhead .dot{width:8px;height:8px;border-radius:50%;background:var(--c-output);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-output) 25%,transparent)}
+canvas.cv{width:100%;display:block;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 22px;margin-top:14px}
+.ctl{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.ctl .lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl output{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:13.5px}
+input[type=range]{width:100%;margin:6px 0}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;font-size:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;transition:transform .08s,background .2s,border-color .2s}
+button:hover{border-color:var(--muted)}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+button.sel{border-color:var(--c-input);box-shadow:inset 0 0 0 1px var(--c-input);font-weight:600}
+button.running{background:var(--c-error);border-color:var(--c-error);color:#fff}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--text);cursor:pointer;user-select:none;padding:4px 8px}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px}
+.ro{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 12px}
+.ro .k{font-size:12px;color:var(--muted)}
+.ro .v{font-size:19px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.3;white-space:nowrap}
+.narr{margin-top:12px;padding:11px 14px;border-left:4px solid var(--c-signal);background:var(--surface);border-radius:8px;font-size:14.5px;min-height:48px}
+.narr.good{border-left-color:var(--c-output)}
+.narr.bad{border-left-color:var(--c-error)}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:12px 0 46px}
+</style>
+</head>
+<body>
+
+<nav class="toc" aria-label="სექციები">
+  <div class="wrap">
+    <a href="../study_guide.html">← კონსპექტი</a>
+    <a href="#s1">1 · OLS, ნაშთები და R²</a>
+    <a href="#s2">2 · Learning Rate ანიმაცია</a>
+    <a href="#s3">3 · ნაშთების დიაგრამა (Residual Plot)</a>
+    <span class="sp"></span>
+    <button id="themeBtn" title="თემის გადართვა">◐ თემა</button>
+  </div>
+</nav>
+
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">IX კვირა · ინტერაქციული სიმულატორი</div>
+  <h1>წრფივი რეგრესია:<br>როგორ ვიწინასწარმეტყველოთ რიცხვი.</h1>
+  <p class="lead">პერცეპტრონი Step-ჩამრთველის გარეშე, უმცირეს კვადრატთა მეთოდი (OLS), სწავლის ტემპის (η) დინამიკა წრფის მორგებაზე, R² საბაზისო საშუალო ხაზის წინააღმდეგ და ნაშთების რენტგენი.</p>
+  <div class="chips">
+    <span class="chip"><i style="background:var(--c-input)"></i>მონაცემთა წერტილები</span>
+    <span class="chip"><i style="background:var(--c-weight)"></i>რეგრესიის წრფე (ŷ = wx + b)</span>
+    <span class="chip"><i style="background:var(--c-error)"></i>ვერტიკალური ნაშთი (e = y - ŷ)</span>
+    <span class="chip"><i style="background:var(--c-output)"></i>საბაზისო საშუალო (ȳ) / პოლინომი</span>
+  </div>
+</header>
+
+<!-- ============ SECTION 1: OLS, RESIDUALS & R2 ============ -->
+<section class="card" id="s1">
+  <div class="eyebrow">ნაწილი 1</div>
+  <h2>უმცირეს კვადრატთა მეთოდი (OLS) და R² საშუალო ȳ-თან შედარებით</h2>
+  <div class="theory">
+    <p>წრფივ რეგრესიაში წრფე <b>წერტილების შუაგულში</b> გადის. თითოეული წერტილის შეცდომა არის ვერტიკალური მანძილი <b>ნაშთი</b> (<i>eᵢ = yᵢ - ŷᵢ</i>). OLS მეთოდი ამცირებს ნაშთების <b>კვადრატების საშუალოს (MSE)</b> — ხოლო <b>R²</b> ადარებს ჩვენს წრფეს „ზარმაც“ ჰორიზონტალურ ხაზთან (<code>DummyRegressor</code>, საშუალო ȳ).</p>
+    <div class="formula">ŷ = w·x + b &nbsp;|&nbsp; MSE = (1/N) Σ (yᵢ - ŷᵢ)² &nbsp;|&nbsp; R² = 1 - Σ(yᵢ - ŷᵢ)² / Σ(yᵢ - ȳ)²</div>
+  </div>
+
+  <div class="sim">
+    <div class="simhead"><span class="dot"></span>ხელით მოარგე წრფე ან დააჭირე „OLS ფსკერს“ (შეგიძლია დააკლიკო დაფას წერტილის დასამატებლად!)</div>
+    <canvas id="olsCanvas" class="cv" style="height:360px"></canvas>
+    <div class="controls">
+      <div class="ctl">
+        <div class="lbl"><span>დახრილობა (weight w)</span><output id="olsWOut">0.20</output></div>
+        <input id="olsW" type="range" min="-2.0" max="2.5" step="0.02" value="0.20">
+      </div>
+      <div class="ctl">
+        <div class="lbl"><span>წანაცვლება (bias b)</span><output id="olsBOut">0.40</output></div>
+        <input id="olsB" type="range" min="-2.0" max="2.0" step="0.02" value="0.40">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button id="olsBest" class="primary">🎯 იპოვე იდეალური OLS წრფე</button>
+      <button id="olsDummy">📏 დააყენე ზარმაცი Dummy (w=0, b=ȳ)</button>
+      <button id="olsReset">↺ წერტილების განახლება</button>
+      <label class="check"><input id="olsShowSq" type="checkbox" checked> აჩვენე ნაშთის კვადრატები (e²)</label>
+      <label class="check"><input id="olsShowMean" type="checkbox" checked> აჩვენე საშუალო ხაზი ȳ</label>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">MSE (საშ. კვადრატი)</div><div class="v" id="roOlsMse">–</div></div>
+      <div class="ro"><div class="k">RMSE</div><div class="v" id="roOlsRmse">–</div></div>
+      <div class="ro"><div class="k">R² (ახსნილი დისპერსია)</div><div class="v" id="roOlsR2">–</div></div>
+      <div class="ro"><div class="k">შეფასება</div><div class="v" id="roOlsStatus" style="font-size:15px">–</div></div>
+    </div>
+    <div class="narr" id="olsNarr">გაამოძრავეთ სლაიდერები და დააკვირდით: როცა w=0 და b=ȳ, R² ზუსტად 0.00 ხდება! თუ წრფე უკუღმა მიდის, R² უარყოფითიც კი ხდება.</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 2: LEARNING RATE ANIMATION ============ -->
+<section class="card" id="s2">
+  <div class="eyebrow">ნაწილი 2</div>
+  <h2>Learning Rate (η) ანიმაცია: როგორ ეშვება წრფე MSE თასზე</h2>
+  <div class="theory">
+    <p>წრფივი რეგრესიის MSE ლანდშაფტი არის გლუვი, <b>ამოზნექილი თასი (Convex)</b> — მას მხოლოდ <b>ერთი გლობალური მინიმუმი</b> აქვს და ლოკალურ მინიმუმში ვერასდროს გაიჭედებით. მაგრამ თუ სწავლის ტემპი η ზედმეტად დიდია (მაგ. η &gt; 1.0 სტანდარტიზებულ მონაცემზე), ნაბიჯი ფსკერს გადაახტება და დაიწყება <b>განშლადობა (Divergence)</b>!</p>
+  </div>
+
+  <div class="sim">
+    <div class="simhead"><span class="dot"></span>ცოცხალი ანიმაცია: მოძრავი წრფე (მარცხნივ) და ბურთულა MSE პარაბოლაზე (მარჯვნივ)</div>
+    <div class="cols">
+      <canvas id="gdLineCanvas" class="cv" style="height:330px"></canvas>
+      <canvas id="gdBowlCanvas" class="cv" style="height:330px"></canvas>
+    </div>
+    <div class="controls">
+      <div class="ctl">
+        <div class="lbl"><span>სწავლის ტემპი (η)</span><output id="gdLrOut">0.250</output></div>
+        <input id="gdLr" type="range" min="0.005" max="1.10" step="0.005" value="0.25">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button id="gdPlay" class="primary">▶ ანიმაციის გაშვება</button>
+      <button id="gdStep">⏭ 1 ეპოქა</button>
+      <button id="gdReset">↺ თავიდან (w₀=-1.2, b₀=0.8)</button>
+      <button class="lr-preset" data-lr="0.015">🐢 ნელი (0.015)</button>
+      <button class="lr-preset sel" data-lr="0.25">🎯 ოპტიმალური (0.25)</button>
+      <button class="lr-preset" data-lr="1.06">💥 განშლადობა (1.06)</button>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">ეპოქა</div><div class="v" id="roGdEpoch">0</div></div>
+      <div class="ro"><div class="k">მიმდინარე w</div><div class="v" id="roGdW">-1.20</div></div>
+      <div class="ro"><div class="k">მიმდინარე b</div><div class="v" id="roGdB">0.80</div></div>
+      <div class="ro"><div class="k">MSE Loss</div><div class="v" id="roGdMse">–</div></div>
+    </div>
+    <div class="narr" id="gdNarr">აირჩიეთ რეჟიმი და დააჭირეთ „▶ ანიმაციის გაშვება“-ს! სცადეთ η = 1.06 და ნახეთ, როგორ ქანაობს წრფე და ფრინდება ბურთულა კედლებზე.</div>
+  </div>
+</section>
+
+<!-- ============ SECTION 3: RESIDUAL ANALYSIS ============ -->
+<section class="card" id="s3">
+  <div class="eyebrow">ნაწილი 3</div>
+  <h2>ნაშთების ანალიზი (Residual Plot): მაღალი R²-ის ხაფანგი &amp; PolynomialFeatures</h2>
+  <div class="theory">
+    <p>ავტომობილის სიჩქარესა და სამუხრუჭე მანძილს შორის ჩვეულებრივი წრფივი რეგრესიაც კი იძლევა <b>R² ≈ 0.94</b>-ს! მაგრამ მარჯვენა გრაფიკზე — <b>ნაშთების დიაგრამაზე (ŷ vs e = y - ŷ)</b> — მაშინვე ჩანს <b>U-სებრი რკალი</b>. ჩართეთ <code>PolynomialFeatures(degree=2)</code> და ნახეთ, როგორ სწორდება რკალი!</p>
+  </div>
+
+  <div class="sim">
+    <div class="simhead"><span class="dot"></span>მონაცემი და მოდელი (მარცხნივ) vs ნაშთების რენტგენი (მარჯვნივ)</div>
+    <div class="cols">
+      <canvas id="resFitCanvas" class="cv" style="height:330px"></canvas>
+      <canvas id="resPlotCanvas" class="cv" style="height:330px"></canvas>
+    </div>
+    <div class="btnrow">
+      <button id="dsLin" class="ds-btn sel">📏 წრფივი მონაცემი (ბინები)</button>
+      <button id="dsQuad" class="ds-btn">🚗 მრუდი მონაცემი (სამუხრუჭე მანძილი)</button>
+      <label class="check"><input id="resPoly" type="checkbox"> ჩართე PolynomialFeatures (degree=2: x და x²)</label>
+    </div>
+    <div class="readouts">
+      <div class="ro"><div class="k">მოდელის ტიპი</div><div class="v" id="roResType" style="font-size:15px">Linear (w₁x + b)</div></div>
+      <div class="ro"><div class="k">R² ქულა</div><div class="v" id="roResR2">–</div></div>
+      <div class="ro"><div class="k">RMSE</div><div class="v" id="roResRmse">–</div></div>
+      <div class="ro"><div class="k">ნაშთების დიაგნოზი</div><div class="v" id="roResDiag" style="font-size:14px">–</div></div>
+    </div>
+    <div class="narr" id="resNarr">გადართეთ „🚗 მრუდ მონაცემზე“: წრფივსაც აქვს მაღალი R² ≈ 0.94, მაგრამ მარჯვნივ U-სებრი ღიმილი მაშინვე ამხელს გამოტოვებულ x² წევრს!</div>
+  </div>
+</section>
+
+<footer>BTU · ხელოვნური ინტელექტი და მანქანური სწავლების საწყისები · IX კვირა</footer>
+</div>
+
+<script>
+// Theme toggle
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+});
+
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function seededRng(seed) {
+  return function () {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function setupCanvas(cv) {
+  const rect = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(260, Math.round(rect.width));
+  const h = Math.max(220, Math.round(rect.height));
+  cv.width = w * dpr;
+  cv.height = h * dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+// ======================================================
+// SECTION 1: OLS, SQUARED RESIDUALS & R2
+// ======================================================
+(function () {
+  const cv = document.getElementById('olsCanvas');
+  const slW = document.getElementById('olsW'), slB = document.getElementById('olsB');
+  const outW = document.getElementById('olsWOut'), outB = document.getElementById('olsBOut');
+  const chkSq = document.getElementById('olsShowSq'), chkMean = document.getElementById('olsShowMean');
+  let pts = [];
+
+  function genPts(seed) {
+    const r = seededRng(seed);
+    pts = [];
+    for (let i = 0; i < 24; i++) {
+      const x = -2.2 + (i / 23) * 4.4 + (r() - 0.5) * 0.16;
+      const noise = (r() + r() - 1.0) * 0.65;
+      const y = 0.85 * x + 0.15 + noise;
+      pts.push({ x, y });
+    }
+  }
+  let seed = 17;
+  genPts(seed);
+
+  function stats() {
+    const n = pts.length;
+    let sx = 0, sy = 0;
+    for (const p of pts) { sx += p.x; sy += p.y; }
+    const mx = sx / n, my = sy / n;
+    let num = 0, den = 0;
+    for (const p of pts) {
+      num += (p.x - mx) * (p.y - my);
+      den += (p.x - mx) * (p.x - mx);
+    }
+    const wOpt = num / Math.max(den, 1e-8);
+    const bOpt = my - wOpt * mx;
+    return { mx, my, wOpt, bOpt };
+  }
+
+  function draw() {
+    const { ctx, w, h } = setupCanvas(cv);
+    const BG = cssVar('--surface'), GRID = cssVar('--grid'), MUTED = cssVar('--muted');
+    const C_IN = cssVar('--c-input'), C_W = cssVar('--c-weight'), C_ERR = cssVar('--c-error'), C_OUT = cssVar('--c-output');
+
+    const pad = 38;
+    const X = x => pad + ((x + 2.8) / 5.6) * (w - 2 * pad);
+    const Y = y => h - pad - ((y + 2.8) / 5.6) * (h - 2 * pad);
+
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
+
+    // Grid
+    ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.beginPath();
+    for (let v = -2; v <= 2; v += 1) {
+      ctx.moveTo(X(v), pad); ctx.lineTo(X(v), h - pad);
+      ctx.moveTo(pad, Y(v)); ctx.lineTo(w - pad, Y(v));
+    }
+    ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = MUTED; ctx.globalAlpha = 0.45; ctx.beginPath();
+    ctx.moveTo(X(0), pad); ctx.lineTo(X(0), h - pad);
+    ctx.moveTo(pad, Y(0)); ctx.lineTo(w - pad, Y(0));
+    ctx.stroke(); ctx.globalAlpha = 1;
+
+    const wVal = +slW.value, bVal = +slB.value;
+    outW.textContent = wVal.toFixed(2);
+    outB.textContent = bVal.toFixed(2);
+
+    const { my } = stats();
+    if (chkMean.checked) {
+      ctx.save(); ctx.strokeStyle = C_OUT; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(pad, Y(my)); ctx.lineTo(w - pad, Y(my)); ctx.stroke();
+      ctx.fillStyle = C_OUT; ctx.font = '600 12px monospace';
+      ctx.fillText('Dummy ȳ=' + my.toFixed(2), w - pad - 115, Y(my) - 7);
+      ctx.restore();
+    }
+
+    // Residuals + optional squares
+    let ssRes = 0, ssTot = 0;
+    for (const p of pts) {
+      const yhat = wVal * p.x + bVal;
+      const err = p.y - yhat;
+      ssRes += err * err;
+      ssTot += (p.y - my) * (p.y - my);
+
+      const px = X(p.x), py = Y(p.y), pyh = Y(yhat);
+      if (chkSq.checked) {
+        const side = Math.abs(py - pyh);
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(px, Math.min(py, pyh), side, side);
+        ctx.strokeRect(px, Math.min(py, pyh), side, side);
+      }
+      ctx.strokeStyle = C_ERR; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, pyh); ctx.stroke();
+    }
+
+    // Fitted line
+    ctx.strokeStyle = C_W; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(X(-2.8), Y(wVal * -2.8 + bVal));
+    ctx.lineTo(X(2.8), Y(wVal * 2.8 + bVal));
+    ctx.stroke();
+
+    // Points
+    for (const p of pts) {
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 2 * Math.PI);
+      ctx.fillStyle = C_IN; ctx.fill();
+      ctx.strokeStyle = BG; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    const mse = ssRes / pts.length;
+    const rmse = Math.sqrt(mse);
+    const r2 = 1 - ssRes / Math.max(ssTot, 1e-8);
+    document.getElementById('roOlsMse').textContent = mse.toFixed(3);
+    document.getElementById('roOlsRmse').textContent = rmse.toFixed(3);
+    document.getElementById('roOlsR2').textContent = r2.toFixed(3);
+
+    const stEl = document.getElementById('roOlsStatus');
+    const narrEl = document.getElementById('olsNarr');
+    if (r2 < 0) {
+      stEl.textContent = 'უარყოფითი (ȳ-ზე ცუდი!)';
+      stEl.style.color = C_ERR;
+      narrEl.className = 'narr bad';
+      narrEl.textContent = 'R² უარყოფითია (' + r2.toFixed(2) + ')! ეს წრფე უფრო ცუდ პროგნოზს იძლევა, ვიდრე ყველაფერზე უბრალოდ საშუალო ȳ-ის თქმა.';
+    } else if (r2 > 0.72) {
+      stEl.textContent = 'ძლიერი მორგება';
+      stEl.style.color = C_OUT;
+      narrEl.className = 'narr good';
+      narrEl.textContent = 'შესანიშნავია! მოდელმა ახსნა დისპერსიის ' + Math.round(r2 * 100) + '% — წითელი კვადრატების ფართობთა ჯამი მინიმალურია.';
+    } else {
+      stEl.textContent = 'სუსტი / შუალედური';
+      stEl.style.color = C_W;
+      narrEl.className = 'narr';
+      narrEl.textContent = 'ამ პოზიციაზე მოდელი ხსნის დისპერსიის მხოლოდ ' + Math.max(0, Math.round(r2 * 100)) + '%-ს. დააწექით „🎯 იპოვე იდეალური OLS წრფე“-ს!';
+    }
+  }
+
+  slW.addEventListener('input', draw);
+  slB.addEventListener('input', draw);
+  chkSq.addEventListener('change', draw);
+  chkMean.addEventListener('change', draw);
+  document.getElementById('olsBest').addEventListener('click', () => {
+    const { wOpt, bOpt } = stats();
+    slW.value = Math.max(-2, Math.min(2.5, wOpt)).toFixed(2);
+    slB.value = Math.max(-2, Math.min(2, bOpt)).toFixed(2);
+    draw();
+  });
+  document.getElementById('olsDummy').addEventListener('click', () => {
+    const { my } = stats();
+    slW.value = '0.00';
+    slB.value = my.toFixed(2);
+    draw();
+  });
+  document.getElementById('olsReset').addEventListener('click', () => {
+    seed += 5; genPts(seed); draw();
+  });
+  cv.addEventListener('click', e => {
+    const rect = cv.getBoundingClientRect();
+    const pad = 38;
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const x = -2.8 + ((px - pad) / (rect.width - 2 * pad)) * 5.6;
+    const y = -2.8 + ((rect.height - pad - py) / (rect.height - 2 * pad)) * 5.6;
+    if (x >= -2.6 && x <= 2.6 && y >= -2.6 && y <= 2.6) {
+      pts.push({ x, y });
+      draw();
+    }
+  });
+  new ResizeObserver(draw).observe(cv);
+})();
+
+// ======================================================
+// SECTION 2: LEARNING RATE ANIMATION (LINE + MSE BOWL)
+// ======================================================
+(function () {
+  const cvLine = document.getElementById('gdLineCanvas');
+  const cvBowl = document.getElementById('gdBowlCanvas');
+  const slLr = document.getElementById('gdLr');
+  const outLr = document.getElementById('gdLrOut');
+  const btnPlay = document.getElementById('gdPlay');
+  const presets = document.querySelectorAll('.lr-preset');
+
+  // Standardized 1D points (var(x) ≈ 1)
+  const r = seededRng(42);
+  const rawPts = [];
+  for (let i = 0; i < 45; i++) {
+    const x = -1.7 + (i / 44) * 3.4;
+    const noise = (r() + r() - 1.0) * 0.45;
+    rawPts.push({ x, y: 0.90 * x + noise });
+  }
+  const mx = rawPts.reduce((s, p) => s + p.x, 0) / rawPts.length;
+  const my = rawPts.reduce((s, p) => s + p.y, 0) / rawPts.length;
+  const sx = Math.sqrt(rawPts.reduce((s, p) => s + (p.x - mx) ** 2, 0) / rawPts.length);
+  const sy = Math.sqrt(rawPts.reduce((s, p) => s + (p.y - my) ** 2, 0) / rawPts.length);
+  const pts = rawPts.map(p => ({ x: (p.x - mx) / sx, y: (p.y - my) / sy }));
+
+  let num = 0, den = 0;
+  for (const p of pts) { num += p.x * p.y; den += p.x * p.x; }
+  const wOpt = num / den, bOpt = 0;
+
+  let w = -1.2, b = 0.8, epoch = 0, timer = null;
+  let trail = [];
+
+  function calcMse(wt, bt) {
+    let s = 0;
+    for (const p of pts) { const e = p.y - (wt * p.x + bt); s += e * e; }
+    return s / pts.length;
+  }
+
+  function resetGd() {
+    stopAnim();
+    w = -1.2; b = 0.8; epoch = 0;
+    trail = [{ w, b, mse: calcMse(w, b) }];
+    draw();
+  }
+
+  function stepGd() {
+    const lr = +slLr.value;
+    const n = pts.length;
+    let dw = 0, db = 0;
+    for (const p of pts) {
+      const err = p.y - (w * p.x + b);
+      dw += (-2 / n) * err * p.x;
+      db += (-2 / n) * err;
+    }
+    w = w - lr * dw;
+    b = b - lr * db;
+    epoch++;
+    if (Math.abs(w) > 50 || !isFinite(w)) {
+      w = Math.sign(w || 1) * 50;
+      stopAnim();
+    }
+    trail.push({ w, b, mse: calcMse(w, b) });
+    if (trail.length > 35) trail.shift();
+    draw();
+  }
+
+  function stopAnim() {
+    if (timer) { clearInterval(timer); timer = null; }
+    btnPlay.textContent = '▶ ანიმაციის გაშვება';
+    btnPlay.classList.remove('running');
+  }
+
+  function draw() {
+    const BG = cssVar('--surface'), GRID = cssVar('--grid'), MUTED = cssVar('--muted');
+    const C_IN = cssVar('--c-input'), C_W = cssVar('--c-weight'), C_ERR = cssVar('--c-error'), C_OUT = cssVar('--c-output');
+    const lr = +slLr.value;
+    outLr.textContent = lr.toFixed(3);
+    const curMse = calcMse(w, b);
+
+    // 1. Left canvas: scatter + moving regression line
+    {
+      const { ctx, w: cw, h: ch } = setupCanvas(cvLine);
+      const pad = 34;
+      const X = x => pad + ((x + 2.4) / 4.8) * (cw - 2 * pad);
+      const Y = y => ch - pad - ((y + 3.0) / 6.0) * (ch - 2 * pad);
+
+      ctx.fillStyle = BG; ctx.fillRect(0, 0, cw, ch);
+      ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.beginPath();
+      for (let v = -2; v <= 2; v++) {
+        ctx.moveTo(X(v), pad); ctx.lineTo(X(v), ch - pad);
+        ctx.moveTo(pad, Y(v)); ctx.lineTo(cw - pad, Y(v));
+      }
+      ctx.stroke();
+
+      // Optimal dashed line
+      ctx.save(); ctx.strokeStyle = MUTED; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(X(-2.4), Y(wOpt * -2.4 + bOpt)); ctx.lineTo(X(2.4), Y(wOpt * 2.4 + bOpt)); ctx.stroke();
+      ctx.restore();
+
+      // Points
+      for (const p of pts) {
+        ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3.6, 0, 2 * Math.PI);
+        ctx.fillStyle = C_IN; ctx.fill();
+      }
+
+      // Current GD line
+      ctx.strokeStyle = lr >= 1.0 ? C_ERR : C_W;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(X(-2.4), Y(w * -2.4 + b));
+      ctx.lineTo(X(2.4), Y(w * 2.4 + b));
+      ctx.stroke();
+
+      ctx.fillStyle = MUTED; ctx.font = '600 12px sans-serif';
+      ctx.fillText('წრფე (ეპოქა ' + epoch + ')', pad, 20);
+    }
+
+    // 2. Right canvas: MSE Parabola L(w) + jumping ball
+    {
+      const { ctx, w: cw, h: ch } = setupCanvas(cvBowl);
+      const pad = 34;
+      const wMin = -2.8, wMax = 4.6, mseMax = 10.0;
+      const X = wt => pad + ((wt - wMin) / (wMax - wMin)) * (cw - 2 * pad);
+      const Y = m => ch - pad - (Math.min(m, mseMax) / mseMax) * (ch - 2 * pad);
+
+      ctx.fillStyle = BG; ctx.fillRect(0, 0, cw, ch);
+      ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.beginPath();
+      for (let g = 0; g <= 8; g += 2) { ctx.moveTo(pad, Y(g)); ctx.lineTo(cw - pad, Y(g)); }
+      ctx.stroke();
+
+      // Draw convex parabola
+      ctx.strokeStyle = C_OUT; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const wt = wMin + (i / 120) * (wMax - wMin);
+        const m = calcMse(wt, bOpt);
+        const px = X(wt), py = Y(m);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Trail steps
+      if (trail.length > 1) {
+        ctx.strokeStyle = lr >= 1.0 ? C_ERR : C_W;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        trail.forEach((pt, idx) => {
+          const px = X(Math.max(wMin, Math.min(wMax, pt.w)));
+          const py = Y(pt.mse);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      // Global minimum marker
+      ctx.beginPath(); ctx.arc(X(wOpt), Y(calcMse(wOpt, bOpt)), 5, 0, 2 * Math.PI);
+      ctx.fillStyle = C_OUT; ctx.fill();
+
+      // Current ball
+      const bx = X(Math.max(wMin, Math.min(wMax, w)));
+      const by = Y(curMse);
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, 2 * Math.PI);
+      ctx.fillStyle = lr >= 1.0 ? C_ERR : C_W; ctx.fill();
+      ctx.strokeStyle = BG; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.fillStyle = MUTED; ctx.font = '600 12px sans-serif';
+      ctx.fillText('ამოზნექილი MSE თასი (1 გლობ. მინიმუმი)', pad, 20);
+    }
+
+    document.getElementById('roGdEpoch').textContent = epoch;
+    document.getElementById('roGdW').textContent = w.toFixed(2);
+    document.getElementById('roGdB').textContent = b.toFixed(2);
+    document.getElementById('roGdMse').textContent = curMse > 999 ? curMse.toExponential(1) : curMse.toFixed(3);
+
+    const narr = document.getElementById('gdNarr');
+    if (lr >= 1.0) {
+      narr.className = 'narr bad';
+      narr.textContent = '💥 განშლადობა (η=' + lr.toFixed(2) + ')! ბურთულა ახტება ფსკერს და მოპირდაპირე კედელზე უფრო მაღლა ადის — Loss ფეთქდება!';
+    } else if (lr <= 0.04) {
+      narr.className = 'narr';
+      narr.textContent = '🐢 ძალიან ნელი (η=' + lr.toFixed(3) + '): სწორ მხარეს მიდის, მაგრამ წრფე ძლივს ბრუნავს.';
+    } else {
+      narr.className = 'narr good';
+      narr.textContent = '🎯 ოპტიმალური (η=' + lr.toFixed(2) + '): ფსკერთან დახრილობა ნულდება და ბურთულა რბილად ჩერდება ერთადერთ გლობალურ მინიმუმში!';
+    }
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (timer) return stopAnim();
+    btnPlay.textContent = '⏸ პაუზა';
+    btnPlay.classList.add('running');
+    timer = setInterval(() => {
+      if (epoch >= 28) return stopAnim();
+      stepGd();
+    }, 230);
+  });
+  document.getElementById('gdStep').addEventListener('click', () => { stopAnim(); stepGd(); });
+  document.getElementById('gdReset').addEventListener('click', resetGd);
+  slLr.addEventListener('input', () => {
+    presets.forEach(p => p.classList.remove('sel'));
+    resetGd();
+  });
+  presets.forEach(btn => btn.addEventListener('click', () => {
+    presets.forEach(p => p.classList.remove('sel'));
+    btn.classList.add('sel');
+    slLr.value = btn.dataset.lr;
+    resetGd();
+  }));
+  resetGd();
+  new ResizeObserver(draw).observe(cvLine);
+})();
+
+// ======================================================
+// SECTION 3: RESIDUAL PLOTS & POLYNOMIAL FEATURES
+// ======================================================
+(function () {
+  const cvFit = document.getElementById('resFitCanvas');
+  const cvPlot = document.getElementById('resPlotCanvas');
+  const chkPoly = document.getElementById('resPoly');
+  const dsBtns = document.querySelectorAll('.ds-btn');
+  let mode = 'lin';
+
+  function makeData(isQuad) {
+    const r = seededRng(isQuad ? 91 : 33);
+    const out = [];
+    for (let i = 0; i < 65; i++) {
+      const x = -1.6 + (i / 64) * 3.2;
+      const noise = (r() + r() - 1.0) * 0.24;
+      const y = isQuad ? (0.85 * x + 0.42 * x * x - 0.35 + noise * 0.7) : (0.95 * x + 0.1 + noise);
+      out.push({ x, y });
+    }
+    return out;
+  }
+
+  // Solve symmetric small linear system (Gaussian elimination with partial pivoting)
+  function solveLinearSystem(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => [...row, b[i]]);
+    for (let i = 0; i < n; i++) {
+      let maxR = i;
+      for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxR][i])) maxR = k;
+      [M[i], M[maxR]] = [M[maxR], M[i]];
+      for (let k = i + 1; k < n; k++) {
+        const f = M[k][i] / Math.max(Math.abs(M[i][i]), 1e-10) * Math.sign(M[i][i] || 1);
+        for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = M[i][n];
+      for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+      x[i] = s / M[i][i];
+    }
+    return x;
+  }
+
+  function fitPoly(pts, deg) {
+    const m = deg + 1;
+    const A = Array.from({ length: m }, () => new Array(m).fill(0));
+    const B = new Array(m).fill(0);
+    for (const p of pts) {
+      const row = [1, p.x];
+      if (deg === 2) row.push(p.x * p.x);
+      for (let i = 0; i < m; i++) {
+        B[i] += row[i] * p.y;
+        for (let j = 0; j < m; j++) A[i][j] += row[i] * row[j];
+      }
+    }
+    const coef = solveLinearSystem(A, B);
+    return x => coef[0] + coef[1] * x + (deg === 2 ? coef[2] * x * x : 0);
+  }
+
+  function draw() {
+    const BG = cssVar('--surface'), GRID = cssVar('--grid'), MUTED = cssVar('--muted');
+    const C_IN = cssVar('--c-input'), C_W = cssVar('--c-weight'), C_ERR = cssVar('--c-error'), C_OUT = cssVar('--c-output');
+    const isQuad = mode === 'quad';
+    const usePoly = chkPoly.checked;
+    const pts = makeData(isQuad);
+    const predFn = fitPoly(pts, usePoly ? 2 : 1);
+
+    const my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+    let ssRes = 0, ssTot = 0;
+    const preds = [], resids = [];
+    for (const p of pts) {
+      const yh = predFn(p.x);
+      const e = p.y - yh;
+      preds.push(yh); resids.push(e);
+      ssRes += e * e; ssTot += (p.y - my) * (p.y - my);
+    }
+    const rmse = Math.sqrt(ssRes / pts.length);
+    const r2 = 1 - ssRes / ssTot;
+
+    // 1. Left canvas: data + fit curve
+    {
+      const { ctx, w, h } = setupCanvas(cvFit);
+      const pad = 34;
+      const X = x => pad + ((x + 1.8) / 3.6) * (w - 2 * pad);
+      const Y = y => h - pad - ((y + 2.1) / 4.8) * (h - 2 * pad);
+      ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = GRID; ctx.lineWidth = 1; ctx.beginPath();
+      for (let v = -1; v <= 2; v++) { ctx.moveTo(pad, Y(v)); ctx.lineTo(w - pad, Y(v)); }
+      ctx.stroke();
+
+      for (const p of pts) {
+        ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 3.6, 0, 2 * Math.PI);
+        ctx.fillStyle = C_IN; ctx.fill();
+      }
+      ctx.strokeStyle = usePoly ? C_OUT : C_W; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const xv = -1.7 + (i / 80) * 3.4;
+        const px = X(xv), py = Y(predFn(xv));
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = MUTED; ctx.font = '600 12px sans-serif';
+      ctx.fillText('მონაცემი და მორგებული მოდელი', pad, 20);
+    }
+
+    // 2. Right canvas: Residual plot (ŷ vs e = y - ŷ)
+    {
+      const { ctx, w, h } = setupCanvas(cvPlot);
+      const pad = 36;
+      const minP = Math.min(...preds) - 0.2, maxP = Math.max(...preds) + 0.2;
+      const maxAbsE = Math.max(0.55, ...resids.map(Math.abs)) * 1.15;
+      const X = yp => pad + ((yp - minP) / Math.max(maxP - minP, 1e-5)) * (w - 2 * pad);
+      const Y = e => h / 2 - (e / maxAbsE) * (h / 2 - pad);
+
+      ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = MUTED; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(pad, Y(0)); ctx.lineTo(w - pad, Y(0)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const badPattern = isQuad && !usePoly;
+      for (let i = 0; i < pts.length; i++) {
+        ctx.beginPath(); ctx.arc(X(preds[i]), Y(resids[i]), 4.2, 0, 2 * Math.PI);
+        ctx.fillStyle = badPattern ? C_ERR : C_OUT;
+        ctx.fill();
+        ctx.strokeStyle = BG; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.fillStyle = MUTED; ctx.font = '600 12px sans-serif';
+      ctx.fillText('ნაშთების დიაგრამა (ŷ vs e = y - ŷ)', pad, 20);
+      ctx.fillText('e = 0', w - pad - 34, Y(0) - 6);
+    }
+
+    document.getElementById('roResType').textContent = usePoly ? 'Poly (deg=2): w₁x + w₂x² + b' : 'Linear: w₁x + b';
+    document.getElementById('roResR2').textContent = r2.toFixed(3);
+    document.getElementById('roResRmse').textContent = rmse.toFixed(3);
+
+    const diagEl = document.getElementById('roResDiag');
+    const narr = document.getElementById('resNarr');
+    if (isQuad && !usePoly) {
+      diagEl.textContent = '❌ U-სებრი თაღი!';
+      diagEl.style.color = C_ERR;
+      narr.className = 'narr bad';
+      narr.textContent = '⚠️ ხაფანგი: R² = ' + r2.toFixed(3) + ' მაღალი ჩანს, მაგრამ ნაშთების გრაფიკი გვიხატავს U-სებრ ღიმილს! მონიშნეთ PolynomialFeatures (deg=2).';
+    } else {
+      diagEl.textContent = '✔ ქაოსური ღრუბელი';
+      diagEl.style.color = C_OUT;
+      narr.className = 'narr good';
+      narr.textContent = isQuad
+        ? '✔ PolynomialFeatures(degree=2)-მა გააქრო U-სებრი თაღი — ნაშთები 0-ის გარშემო ქაოსურად დაჯდა და R² = ' + r2.toFixed(3) + '-მდე ავიდა!'
+        : '✔ წრფივ მონაცემზე ჩვეულებრივი LinearRegression-იც იძლევა სუფთა ქაოსურ ღრუბელს 0-ის გარშემო.';
+    }
+  }
+
+  document.getElementById('dsLin').addEventListener('click', e => {
+    mode = 'lin'; dsBtns.forEach(b => b.classList.remove('sel')); e.currentTarget.classList.add('sel'); draw();
+  });
+  document.getElementById('dsQuad').addEventListener('click', e => {
+    mode = 'quad'; dsBtns.forEach(b => b.classList.remove('sel')); e.currentTarget.classList.add('sel'); draw();
+  });
+  chkPoly.addEventListener('change', draw);
+  new ResizeObserver(draw).observe(cvFit);
+})();
+</script>
+</body>
+</html>
