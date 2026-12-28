@@ -25,3 +25,10 @@ how_to_lecture*
 
 # Media & Videos
 *.mp4
+
+# Exams, evaluations & student submissions (PII)
+final/
+midterm/
+*evaluation*
+*ქვიზი*
+*.xlsx

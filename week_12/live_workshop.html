@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="ka" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XII კვირა · ცოცხალი ვორქშოპი: სიგმოიდი, ზღურბლი და ROC</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface2: #1a2436;
+    --surface3: #222f47;
+    --border: #2a3954;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --good: #10b981;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --shadow: 0 12px 32px rgba(0, 0, 0, .4);
+  }
+  :root[data-theme="light"] {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --surface3: #e2e8f0;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent2: #4f46e5;
+    --good: #059669;
+    --warn: #d97706;
+    --bad: #dc2626;
+    --shadow: 0 10px 28px rgba(15, 23, 42, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 18px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Georgian", Arial, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  .topbar-inner {
+    max-width: 1240px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 800; font-size: 16px; color: var(--accent); margin-right: 6px; white-space: nowrap; }
+  .stage-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .stab {
+    border: 1px solid var(--border); background: var(--surface2);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    font-size: 14.5px; font-weight: 600; color: var(--muted);
+    transition: all .18s;
+  }
+  .stab:hover { color: var(--text); border-color: var(--accent); }
+  .stab.active {
+    background: var(--accent); color: #06121f; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .top-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface2);
+    padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600;
+  }
+  .icon-btn:hover { border-color: var(--accent); }
+
+  /* Main Container */
+  .main { max-width: 1240px; margin: 0 auto; padding: 22px 18px 80px; }
+  .stage { display: none; animation: fadeIn .2s ease; }
+  .stage.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stage-head {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .eyebrow { font-size: 13px; text-transform: uppercase; letter-spacing: .09em; color: var(--accent); font-weight: 800; }
+  h1 { font-size: clamp(28px, 3.6vw, 42px); margin: 4px 0 6px; line-height: 1.15; letter-spacing: -.02em; }
+  .sub { font-size: 19px; color: var(--muted); margin: 0; max-width: 820px; }
+  .time-pill {
+    padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--warn); white-space: nowrap;
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 24px; box-shadow: var(--shadow);
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 920px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--surface2);
+    padding: 10px 18px; border-radius: 12px; cursor: pointer;
+    font-weight: 700; font-size: 16px; transition: all .15s;
+  }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #06121f; border-color: var(--accent); }
+  .btn.good { background: var(--good); color: #031b12; border-color: var(--good); }
+  .btn.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .btn.warn { background: var(--warn); color: #1f1200; border-color: var(--warn); }
+  .btn.sel { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface2)); }
+
+  /* Stage 1: Doctor vs Bank */
+  .prob-banner {
+    text-align: center; padding: 22px; margin-bottom: 18px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), color-mix(in srgb, var(--accent2) 12%, var(--surface)));
+    border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-radius: 22px;
+  }
+  .big-p { font-size: clamp(46px, 6vw, 72px); font-weight: 900; line-height: 1.05; color: var(--accent); font-family: ui-monospace, monospace; }
+  .scenario-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .vote-box {
+    border: 2px solid var(--border); border-radius: 18px; padding: 22px;
+    background: var(--surface2); display: flex; flex-direction: column; gap: 14px;
+  }
+  .vote-box.yes { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+  .vote-box.no { border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
+  .vote-count { font-size: 52px; font-weight: 900; font-family: ui-monospace, monospace; line-height: 1; }
+  .vote-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .vote-bar-wrap { height: 22px; border-radius: 999px; background: var(--surface3); overflow: hidden; display: flex; border: 1px solid var(--border); margin: 16px 0; }
+  .vote-bar-a { background: var(--good); transition: width .25s ease; }
+  .vote-bar-b { background: var(--bad); transition: width .25s ease; }
+  .reveal-box {
+    margin-top: 14px; padding: 18px 20px; border-radius: 14px;
+    border-left: 5px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--surface2));
+    display: none; font-size: 19px;
+  }
+  .reveal-box.open { display: block; animation: fadeIn .2s ease; }
+
+  /* Stage 2: Sigmoid Quiz */
+  .quiz-nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .q-prompt { font-size: clamp(22px, 2.6vw, 29px); font-weight: 800; line-height: 1.3; margin-bottom: 18px; }
+  .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 760px) { .opt-grid { grid-template-columns: 1fr; } }
+  .opt-btn {
+    text-align: left; padding: 18px 20px; border-radius: 16px;
+    border: 2px solid var(--border); background: var(--surface2);
+    cursor: pointer; font-size: 19px; font-weight: 700; display: flex; gap: 14px; align-items: flex-start;
+    transition: all .15s;
+  }
+  .opt-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .opt-key {
+    min-width: 36px; height: 36px; border-radius: 10px;
+    background: var(--surface3); display: grid; place-items: center; font-weight: 900; color: var(--accent);
+  }
+  .opt-btn.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 18%, var(--surface2)); }
+  .opt-btn.correct .opt-key { background: var(--good); color: #031b12; }
+  .opt-btn.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, var(--surface2)); opacity: .75; }
+  .opt-btn.wrong .opt-key { background: var(--bad); color: #fff; }
+  .quiz-exp {
+    margin-top: 16px; padding: 18px; border-radius: 14px;
+    border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 11%, var(--surface2));
+    display: none; font-size: 18.5px;
+  }
+  .quiz-exp.open { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 820px) { .quiz-exp.open { grid-template-columns: 1fr; } }
+
+  /* Stage 3: Clinic Threshold Game */
+  .clinic-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .slider-panel {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin-bottom: 16px;
+  }
+  .slider-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .slider-row input[type=range] { flex: 1; min-width: 240px; height: 12px; accent-color: var(--accent); cursor: pointer; }
+  .thresh-val { font-size: 38px; font-weight: 900; font-family: ui-monospace, monospace; color: var(--accent); min-width: 115px; text-align: center; }
+
+  .patients-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 18px;
+  }
+  @media (max-width: 1020px) { .patients-grid { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 620px) { .patients-grid { grid-template-columns: repeat(2, 1fr); } }
+  .p-card {
+    border-radius: 14px; padding: 12px; border: 2px solid var(--border); background: var(--surface2);
+    display: flex; flex-direction: column; gap: 4px; position: relative; transition: all .18s;
+  }
+  .p-card.pred-pos { box-shadow: inset 0 4px 0 var(--warn); }
+  .p-card.pred-neg { box-shadow: inset 0 4px 0 #64748b; }
+  .p-card.res-TP { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface2)); }
+  .p-card.res-TN { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface2)); }
+  .p-card.res-FP { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, var(--surface2)); }
+  .p-card.res-FN { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 22%, var(--surface2)); animation: pulseBad 1.3s infinite alternate; }
+  @keyframes pulseBad { from { box-shadow: 0 0 0 0 rgba(239, 68, 68, .35); } to { box-shadow: 0 0 14px 2px rgba(239, 68, 68, .5); } }
+  .p-id { font-size: 13px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; }
+  .p-prob { font-size: 26px; font-weight: 900; font-family: ui-monospace, monospace; line-height: 1.1; }
+  .p-tag { font-size: 13px; font-weight: 800; padding: 3px 8px; border-radius: 8px; display: inline-block; width: fit-content; }
+  .p-truth { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+
+  .cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .cm-cell { border-radius: 14px; padding: 14px; border: 1px solid var(--border); background: var(--surface2); }
+  .cm-cell .k { font-size: 13.5px; color: var(--muted); font-weight: 700; }
+  .cm-cell .v { font-size: 34px; font-weight: 900; font-family: ui-monospace, monospace; line-height: 1.1; }
+  .cm-tp { border-color: var(--good); color: var(--good); }
+  .cm-tn { border-color: var(--accent); color: var(--accent); }
+  .cm-fp { border-color: var(--warn); color: var(--warn); }
+  .cm-fn { border-color: var(--bad); color: var(--bad); }
+
+  .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 720px) { .metrics-row { grid-template-columns: 1fr 1fr; } }
+  .m-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+  .m-box .k { font-size: 13px; color: var(--muted); }
+  .m-box .v { font-size: 24px; font-weight: 900; font-family: ui-monospace, monospace; }
+  .cost-banner {
+    margin-top: 12px; padding: 12px 16px; border-radius: 14px; font-size: 17px; font-weight: 700;
+    background: var(--surface2); border: 1px solid var(--border);
+  }
+  .cost-banner.beat { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface2)); color: var(--good); }
+  .cost-banner.worse { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface2)); }
+
+  canvas { width: 100%; display: block; border-radius: 14px; background: var(--surface2); border: 1px solid var(--border); }
+
+  /* Stage 4: Coding Race */
+  .timer-display {
+    font-size: clamp(54px, 7vw, 84px); font-weight: 900; font-family: ui-monospace, monospace;
+    line-height: 1; text-align: center; padding: 18px 0; color: var(--accent);
+  }
+  .timer-display.urgent { color: var(--bad); animation: pulseBad 1s infinite alternate; }
+  .code-box {
+    background: #090e1a; color: #e2e8f0; border: 1px solid var(--border);
+    padding: 16px; border-radius: 14px; font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-x: auto; white-space: pre;
+  }
+  .form-row { display: grid; grid-template-columns: 1.5fr .8fr .7fr .7fr auto; gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 780px) { .form-row { grid-template-columns: 1fr 1fr; } }
+  .inp {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 15.5px; width: 100%;
+  }
+  .inp:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  table.lb { width: 100%; border-collapse: collapse; font-size: 16px; }
+  table.lb th, table.lb td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.lb th { color: var(--muted); font-size: 13.5px; text-transform: uppercase; letter-spacing: .04em; }
+  table.lb tr.top1 td { background: color-mix(in srgb, var(--good) 14%, transparent); font-weight: 800; }
+
+  /* Stage 5: Exit Ticket */
+  .flash-card {
+    border: 2px solid var(--border); border-radius: 18px; padding: 22px; background: var(--surface2);
+    cursor: pointer; transition: all .18s; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  }
+  .flash-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .flash-card.revealed { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, var(--surface2)); }
+  .flash-ans { display: none; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 17px; }
+  .flash-card.revealed .flash-ans { display: block; animation: fadeIn .2s ease; }
+
+  /* Footer hint */
+  .foot-hint {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border-top: 1px solid var(--border); padding: 8px 18px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13.5px; color: var(--muted);
+  }
+  .step-btns { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="ვორქშოპის ეტაპები">
+  <div class="topbar-inner">
+    <div class="brand">XII კვირა · Live ვორქშოპი</div>
+    <div class="stage-tabs" role="tablist">
+      <button type="button" class="stab active" data-stage="1">1. ექიმი vs ბანკი</button>
+      <button type="button" class="stab" data-stage="2">2. იყავი სიგმოიდი!</button>
+      <button type="button" class="stab" data-stage="3">3. გადაარჩინე კლინიკა</button>
+      <button type="button" class="stab" data-stage="4">4. კოდის შეჯიბრი</button>
+      <button type="button" class="stab" data-stage="5">5. 30-წმ ფინალი</button>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="themeToggle" class="icon-btn" title="თემის შეცვლა">☀ / 🌙</button>
+      <button type="button" id="fsBtn" class="icon-btn" title="მთელი ეკრანი">⛶ ეკრანი</button>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- ==================== STAGE 1 ==================== -->
+  <section id="stage-1" class="stage active">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 1 · გაღვიძება ხელის აწევით</div>
+        <h1>ექიმი vs ბანკი — 30%-იანი დილემა</h1>
+        <p class="sub">მოდელმა გამოთვალა ზუსტად ერთი და იგივე ალბათობა. რას აკეთებთ თქვენ?</p>
+      </div>
+      <span class="time-pill">⏱ 5 წუთი · ხმის მიცემა</span>
+    </div>
+
+    <div class="prob-banner">
+      <div style="font-size:16px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em;">მოდელის პასუხი (`predict_proba`)</div>
+      <div class="big-p">p = 0.30 (30%)</div>
+      <div id="s1Context" style="font-size:21px;margin-top:8px;font-weight:700;">სცენარი: მოდელი ამბობს, რომ პაციენტს 30% შანსით აქვს ავთვისებიანი სიმსივნე.</div>
+    </div>
+
+    <div class="scenario-tabs">
+      <button type="button" class="btn sel s1-sc" data-sc="oncology">🏥 ონკოლოგია</button>
+      <button type="button" class="btn s1-sc" data-sc="bank">💳 ბანკის ბარათი</button>
+      <button type="button" class="btn s1-sc" data-sc="spam">📧 სპამ-ფილტრი</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" id="s1Reset">↺ ხმების განულება</button>
+    </div>
+
+    <div class="grid2">
+      <div class="vote-box yes">
+        <div style="font-size:14px;font-weight:800;color:var(--good);text-transform:uppercase;">მოქმედება (კლასი = 1)</div>
+        <div id="s1LabelA" style="font-size:23px;font-weight:800;">🔬 გავაგზავნი ბიოფსიაზე</div>
+        <div class="vote-row">
+          <div class="vote-count" id="s1CountA" style="color:var(--good);">0</div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn good s1-vote" data-side="A" data-d="1">+1 ხმა</button>
+            <button type="button" class="btn s1-vote" data-side="A" data-d="-1">-1</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="vote-box no">
+        <div style="font-size:14px;font-weight:800;color:var(--bad);text-transform:uppercase;">უმოქმედობა (კლასი = 0)</div>
+        <div id="s1LabelB" style="font-size:23px;font-weight:800;">🏠 გავუშვებ სახლში („ჯანმრთელია“)</div>
+        <div class="vote-row">
+          <div class="vote-count" id="s1CountB" style="color:var(--bad);">0</div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn bad s1-vote" data-side="B" data-d="1">+1 ხმა</button>
+            <button type="button" class="btn s1-vote" data-side="B" data-d="-1">-1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vote-bar-wrap" aria-label="აუდიტორიის ხმების განაწილება">
+      <div id="s1BarA" class="vote-bar-a" style="width:50%;"></div>
+      <div id="s1BarB" class="vote-bar-b" style="width:50%;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div id="s1VoteStats" style="color:var(--muted);font-weight:700;">ჯამში: 0 ხმა</div>
+      <button type="button" class="btn warn" id="s1RevealBtn">💡 გახსენი მთავარი აზრი</button>
+    </div>
+
+    <div id="s1RevealBox" class="reveal-box">
+      <strong>მთავარი იდეა:</strong> ალბათობა სამივე შემთხვევაში ერთია — <code>0.30</code>! მაგრამ <strong>Threshold (ზღურბლი)</strong> იცვლება იმის მიხედვით, რომელი შეცდომა ღირს უფრო ძვირი: ონკოლოგიაში 1 გამოტოვებული ავადმყოფი (<code>FN</code>) ტრაგედიაა → ზღურბლს ვწევთ დაბლა (<code>0.20</code>). ბანკში კლიენტის უმიზეზოდ დაბლოკვა (<code>FP</code>) გაბრაზებული კლიენტია → ზღურბლი რჩება უფრო მაღლა!
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 2 ==================== -->
+  <section id="stage-2" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 2 · სწრაფი აუდიტორიის ვიქტორინა</div>
+        <h1>იყავი სიგმოიდი! (4 რაუნდი)</h1>
+        <p class="sub">სტუდენტებმა ხმამაღლა გამოიცნონ A, B, C ან D — მხოლოდ შემდეგ დააჭირეთ.</p>
+      </div>
+      <span class="time-pill">⏱ 5 წუთი · კითხვა-პასუხი</span>
+    </div>
+
+    <div class="card">
+      <div class="quiz-nav">
+        <button type="button" class="btn sel q-tab" data-q="0">რაუნდი 1: z = 0</button>
+        <button type="button" class="btn q-tab" data-q="1">რაუნდი 2: გაჯერება</button>
+        <button type="button" class="btn q-tab" data-q="2">რაუნდი 3: Log Loss</button>
+        <button type="button" class="btn q-tab" data-q="3">რაუნდი 4: Outlier</button>
+        <span style="flex:1"></span>
+        <span id="qScore" style="font-weight:800;color:var(--good);">გამოცნობილი: 0 / 4</span>
+      </div>
+
+      <div id="qPrompt" class="q-prompt"></div>
+      <div id="qOpts" class="opt-grid"></div>
+
+      <div id="qExp" class="quiz-exp">
+        <div id="qExpText"></div>
+        <div>
+          <canvas id="qCanvas" width="380" height="210"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 3 ==================== -->
+  <section id="stage-3" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 3 · ცოცხალი სიმულაცია 12 პაციენტზე</div>
+        <h1>გადაარჩინე კლინიკა! (Threshold &amp; ROC)</h1>
+        <p class="sub">ატრიალეთ ზღურბლი, სცადეთ <code>FN = 0</code>-ის მიღწევა და ნახეთ, როგორ მოძრაობს წერტილი ROC მრუდზე.</p>
+      </div>
+      <span class="time-pill">⏱ 10–12 წუთი · ინტერაქტივი</span>
+    </div>
+
+    <div class="clinic-top">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn sel c-mode" data-mode="oncology">🏥 ონკოლოგია (FN=−10,000₾, FP=−500₾)</button>
+        <button type="button" class="btn c-mode" data-mode="bank">💳 ბანკი (FN=−2,000₾, FP=−1,500₾)</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn" id="toggleTruthBtn">👁 რეალური დიაგნოზი: ჩანს</button>
+      </div>
+    </div>
+
+    <div class="slider-panel">
+      <div class="slider-row">
+        <div style="font-weight:800;font-size:18px;">ზღურბლი (`Threshold`):</div>
+        <input id="threshSlider" type="range" min="0.05" max="0.95" step="0.01" value="0.50">
+        <div class="thresh-val" id="threshVal">0.50</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn t-preset" data-t="0.18">0.18</button>
+          <button type="button" class="btn t-preset" data-t="0.50">0.50</button>
+          <button type="button" class="btn t-preset" data-t="0.80">0.80</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="patientsGrid" class="patients-grid"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <div style="font-weight:800;font-size:17px;margin-bottom:12px;color:var(--muted);">აღრევის მატრიცა (Confusion Matrix) და მეტრიკები</div>
+        <div class="cm-grid">
+          <div class="cm-cell cm-tp"><div class="k">TP · სწორად დაჭერილი (+)</div><div class="v" id="cmTP">0</div></div>
+          <div class="cm-cell cm-fp"><div class="k">FP · ტყუილი განგაში</div><div class="v" id="cmFP">0</div></div>
+          <div class="cm-cell cm-fn"><div class="k">FN · გაშვებული ავადმყოფი!</div><div class="v" id="cmFN">0</div></div>
+          <div class="cm-cell cm-tn"><div class="k">TN · სწორად გაშვებული (−)</div><div class="v" id="cmTN">0</div></div>
+        </div>
+        <div class="metrics-row">
+          <div class="m-box"><div class="k">Recall (TPR)</div><div class="v" id="mRec">0%</div></div>
+          <div class="m-box"><div class="k">Precision</div><div class="v" id="mPrec">0%</div></div>
+          <div class="m-box"><div class="k">FPR</div><div class="v" id="mFPR">0%</div></div>
+          <div class="m-box"><div class="k">Accuracy</div><div class="v" id="mAcc">0%</div></div>
+        </div>
+        <div id="costBanner" class="cost-banner"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-weight:800;font-size:17px;color:var(--muted);">ცოცხალი ROC მრუდი</span>
+          <span id="aucBadge" style="font-weight:900;color:var(--accent);font-family:ui-monospace,monospace;">AUC = 0.800</span>
+        </div>
+        <canvas id="rocCanvas" width="520" height="330"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 4 ==================== -->
+  <section id="stage-4" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 4 · პრაქტიკული მინი-შეჯიბრი ნოუთბუქში</div>
+        <h1>student_notebook.ipynb — FN = 0 გამოწვევა!</h1>
+        <p class="sub">გახსენით <code>week_12/student_notebook.ipynb</code> (ინტერნეტი არ სჭირდება, ბაზა ჩაშენებულია). იპოვეთ საუკეთესო ზღურბლი!</p>
+      </div>
+      <span class="time-pill">⏱ 15–20 წუთი · შეჯიბრი</span>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="eyebrow">დავალება სტუდენტებისთვის (3 ნაბიჯი)</div>
+        <ol style="padding-left:22px;margin:12px 0 18px;display:flex;flex-direction:column;gap:10px;font-size:18px;">
+          <li>გაუშვით საწყისი უჯრა (იტვირთება <code>load_breast_cancer()</code>, 569 პაციენტი).</li>
+          <li>შეავსეთ <strong><code># TODO 1</code></strong> (ააწყვეთ <code>Pipeline</code> და წაიკითხეთ ალბათობები <code>[:, 1]</code>).</li>
+          <li><strong><code># TODO 2</code> შეჯიბრი:</strong> შეარჩიეთ ზღურბლი <code>t</code> ისე, რომ <strong><code>FN = 0</code></strong> მიიღოთ და თან <strong><code>FP</code> რაც შეიძლება მცირე</strong> იყოს! ვინც პირველი იპოვის, ხმამაღლა დაიძახოს <code>t</code>, <code>FN</code> და <code>FP</code>!</li>
+        </ol>
+
+        <button type="button" class="btn warn" id="hintBtn">👁 აჩვენე მინიშნება (# TODO 1 &amp; # TODO 2)</button>
+        <div id="hintBox" style="display:none;margin-top:14px;">
+          <div class="code-box"># TODO 1: Pipeline + predict_proba
+pipe = Pipeline([
+    ("scaler", StandardScaler()),
+    ("clf", LogisticRegression(max_iter=1000)),
+])
+pipe.fit(X_train, y_train)
+y_proba = pipe.predict_proba(X_test)[:, 1]
+
+# TODO 2: ზღურბლების შემოწმება
+for t in [0.2, 0.5, 0.8]:
+    y_hat = (y_proba >= t).astype(int)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">⏱ კლასის ტაიმერი</div>
+        <div id="timerDisplay" class="timer-display">07:00</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="btn t-set" data-sec="300">5 წთ</button>
+          <button type="button" class="btn sel t-set" data-sec="420">7 წთ</button>
+          <button type="button" class="btn t-set" data-sec="600">10 წთ</button>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn primary" id="timerStart">▶ დაწყება</button>
+          <button type="button" class="btn" id="timerPause">⏸ პაუზა</button>
+          <button type="button" class="btn" id="timerReset">↺ თავიდან</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div>
+          <div class="eyebrow">🏆 აუდიტორიის ცოცხალი ლიდერბორდი</div>
+          <div style="color:var(--muted);font-size:15px;">ავტომატურად ლაგდება: ჯერ მინიმალური <code>FN</code>, შემდეგ მინიმალური <code>FP</code></div>
+        </div>
+        <button type="button" class="btn" id="lbClearBtn">გასუფთავება</button>
+      </div>
+
+      <div class="form-row">
+        <input id="lbName" class="inp" type="text" placeholder="სტუდენტის სახელი">
+        <input id="lbThresh" class="inp" type="number" step="0.01" min="0" max="1" placeholder="ზღურბლი (მაგ. 0.15)">
+        <input id="lbFN" class="inp" type="number" min="0" placeholder="FN">
+        <input id="lbFP" class="inp" type="number" min="0" placeholder="FP">
+        <button type="button" class="btn good" id="lbAddBtn">+ დამატება</button>
+      </div>
+
+      <table class="lb">
+        <thead>
+          <tr><th>#</th><th>სტუდენტი</th><th>Threshold</th><th>FN (გაშვებული)</th><th>FP (ტყუილი განგაში)</th><th></th></tr>
+        </thead>
+        <tbody id="lbBody">
+          <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">ჯერ არავინ დამატებულა — ჩაწერეთ პირველი სტუდენტის შედეგი!</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 5 ==================== -->
+  <section id="stage-5" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 5 · შეჯამება დასასრულს</div>
+        <h1>30-წამიანი ფინალი (Exit Ticket)</h1>
+        <p class="sub">სტუდენტებმა უპასუხონ ზეპირად — ბარათზე დაჭერით იხსნება სწორი პასუხი.</p>
+      </div>
+      <span class="time-pill">⏱ 3 წუთი · ფინალი</span>
+    </div>
+
+    <div class="grid3">
+      <div class="flash-card" role="button" tabindex="0">
+        <div>
+          <div class="eyebrow">კითხვა 1</div>
+          <h2 style="font-size:22px;margin:10px 0;">რატომ ვწერთ <code>predict_proba(X_test)[:, 1]</code>-ს და არა უბრალოდ <code>predict_proba(X_test)</code>-ს?</h2>
+        </div>
+        <div class="flash-ans">
+          <strong style="color:var(--good);">პასუხი:</strong> <code>predict_proba</code> აბრუნებს <strong>2 სვეტს</strong>: მე-0 სვეტი არის <code>P(y=0)</code> (ჯანმრთელი), ხოლო 1-ლი სვეტი — <code>P(y=1)</code> (დაავადება), რომელიც ზღურბლისთვის გვჭირდება.
+        </div>
+      </div>
+
+      <div class="flash-card" role="button" tabindex="0">
+        <div>
+          <div class="eyebrow">კითხვა 2</div>
+          <h2 style="font-size:22px;margin:10px 0;">თუ სკრინინგში ავადმყოფი პაციენტების გაშვება (<code>FN</code>) გვეშინია, ზღურბლი 0.5-დან საით უნდა გავწიოთ და რა მოუვა Recall-ს?</h2>
+        </div>
+        <div class="flash-ans">
+          <strong style="color:var(--good);">პასუხი:</strong> ზღურბლი უნდა <strong>დავწიოთ დაბლა</strong> (მაგ. <code>0.5 → 0.2</code>). მოდელი ფრთხილი გახდება, <code>FN</code> შემცირდება და <strong>Recall გაიზრდება</strong>!
+        </div>
+      </div>
+
+      <div class="flash-card" role="button" tabindex="0">
+        <div>
+          <div class="eyebrow">კითხვა 3 · ხიდი XI კვირასთან</div>
+          <h2 style="font-size:22px;margin:10px 0;"><code>LogisticRegression(C=0.01)</code> ძლიერი რეგულარიზაციაა თუ სუსტი? როგორ უკავშირდება ის XI კვირის <code>α</code>-ს?</h2>
+        </div>
+        <div class="flash-ans">
+          <strong style="color:var(--good);">პასუხი:</strong> <strong>ძლიერი რეგულარიზაციაა!</strong> რადგან <code>C = 1 / α</code> — პატარა <code>C = 0.01</code> ნიშნავს დიდ <code>α = 100</code>-ს და მცირე, ფრთხილ წონებს.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="foot-hint">
+  <div>კლავიატურა: <b>← / →</b> ეტაპებს შორის გადასვლა</div>
+  <div class="step-btns">
+    <button type="button" class="icon-btn" id="prevStageBtn">← წინა ეტაპი</button>
+    <button type="button" class="icon-btn" id="nextStageBtn">შემდეგი ეტაპი →</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ===== Stage Navigation & Theme / Fullscreen =====
+  let currentStage = 1;
+  const stageTabs = Array.from(document.querySelectorAll('.stab'));
+  const stages = Array.from(document.querySelectorAll('.stage'));
+
+  function goStage(num) {
+    currentStage = Math.max(1, Math.min(5, num));
+    stageTabs.forEach(t => t.classList.toggle('active', Number(t.dataset.stage) === currentStage));
+    stages.forEach((s, idx) => s.classList.toggle('active', idx + 1 === currentStage));
+    if (currentStage === 3) drawROC();
+    if (currentStage === 2) drawQuizCanvas();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  stageTabs.forEach(t => t.addEventListener('click', () => goStage(Number(t.dataset.stage))));
+  document.getElementById('prevStageBtn').addEventListener('click', () => goStage(currentStage - 1));
+  document.getElementById('nextStageBtn').addEventListener('click', () => goStage(currentStage + 1));
+
+  document.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key === 'ArrowRight') goStage(currentStage + 1);
+    if (e.key === 'ArrowLeft') goStage(currentStage - 1);
+  });
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    if (currentStage === 3) drawROC();
+    if (currentStage === 2) drawQuizCanvas();
+  });
+
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen && document.exitFullscreen();
+    }
+  });
+
+  // ===== Stage 1: Doctor vs Bank Voting =====
+  const S1_SCENARIOS = {
+    oncology: {
+      ctx: 'სცენარი: მოდელი ამბობს, რომ პაციენტს 30% შანსით აქვს ავთვისებიანი სიმსივნე.',
+      a: '🔬 გავაგზავნი ბიოფსიაზე (კლასი = 1)',
+      b: '🏠 გავუშვებ სახლში („ჯანმრთელია“, 0)'
+    },
+    bank: {
+      ctx: 'სცენარი: ბანკის მოდელი ამბობს, რომ ტრანზაქცია 30% შანსით თაღლითურია (სალაროსთან დგას კლიენტი).',
+      a: '🔒 დავუბლოკავ ბარათს (კლასი = 1)',
+      b: '💳 გავატარებ გადახდას (კლასი = 0)'
+    },
+    spam: {
+      ctx: 'სცენარი: მოდელი ამბობს, რომ შემოსული წერილი 30% შანსით სპამია (შეიძლება სამსახურის მეილი იყოს).',
+      a: '🗑 გავუშვებ Spam საქაღალდეში (კლასი = 1)',
+      b: '📥 დავტოვებ Inbox-ში (კლასი = 0)'
+    }
+  };
+  let votes = { A: 0, B: 0 };
+
+  function renderVotes() {
+    document.getElementById('s1CountA').textContent = votes.A;
+    document.getElementById('s1CountB').textContent = votes.B;
+    const tot = votes.A + votes.B;
+    const pctA = tot ? (votes.A / tot) * 100 : 50;
+    const pctB = tot ? 100 - pctA : 50;
+    document.getElementById('s1BarA').style.width = pctA + '%';
+    document.getElementById('s1BarB').style.width = pctB + '%';
+    document.getElementById('s1VoteStats').textContent = tot
+      ? `ჯამში: ${tot} ხმა (${Math.round(pctA)}% vs ${Math.round(pctB)}%)`
+      : 'ჯამში: 0 ხმა';
+  }
+
+  document.querySelectorAll('.s1-sc').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.s1-sc').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      const sc = S1_SCENARIOS[btn.dataset.sc];
+      document.getElementById('s1Context').textContent = sc.ctx;
+      document.getElementById('s1LabelA').textContent = sc.a;
+      document.getElementById('s1LabelB').textContent = sc.b;
+      votes = { A: 0, B: 0 };
+      renderVotes();
+    });
+  });
+
+  document.querySelectorAll('.s1-vote').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const side = btn.dataset.side;
+      votes[side] = Math.max(0, votes[side] + Number(btn.dataset.d));
+      renderVotes();
+    });
+  });
+
+  document.getElementById('s1Reset').addEventListener('click', () => {
+    votes = { A: 0, B: 0 };
+    renderVotes();
+  });
+
+  document.getElementById('s1RevealBtn').addEventListener('click', () => {
+    document.getElementById('s1RevealBox').classList.toggle('open');
+  });
+
+  // ===== Stage 2: Sigmoid Mini-Quiz =====
+  const QUIZZES = [
+    {
+      prompt: 'რაუნდი 1: წრფივი ჯამი გამოვიდა z = 0. რას დააბრუნებს სიგმოიდი p = σ(0)?',
+      opts: ['p = 0.00 (სრული ნული)', 'p = 0.50 (50/50 გაურკვევლობა)', 'p = 1.00 (მაქსიმუმი)', 'p = −0.50 (უარყოფითი)'],
+      ans: 1,
+      exp: '<b>სწორია: p = 0.50!</b> როცა z = 0, e⁰ = 1, ამიტომ 1 / (1 + 1) = 0.50. ეს არის „ზუსტად სასაზღვრო“ წერტილი.',
+      type: 'sig0'
+    },
+    {
+      prompt: 'რაუნდი 2: z = 0 → +2 გაზრდამ ალბათობა აწია +38%-ით (0.50 → 0.88). დაახლოებით რამდენით გაიზრდება ალბათობა, თუ z = +2 → +10 გავზრდით?',
+      opts: ['+152%-ით (2.40 გახდება)', '+38%-ით (1.26 გახდება)', 'მხოლოდ ~+12%-ით (0.88 → 0.99995, გაჯერება!)', 'საერთოდ დაეცემა 0.50-მდე'],
+      ans: 2,
+      exp: '<b>სწორია: მხოლოდ ~+12%-ით!</b> სიგმოიდი კიდეებზე „იჯერება“ (ბრტყელდება 1-თან) — 100%-ს ვერასდროს აცდება!',
+      type: 'sat'
+    },
+    {
+      prompt: 'რაუნდი 3: პაციენტი ავადაა (y = 1), მოდელმა კი ძალიან თავდაჯერებულად თქვა p = 0.01 (99% ჯანმრთელია). რამდენია ჯარიმა MSE vs Cross-Entropy (Log Loss)?',
+      opts: ['MSE = 4.61, Log Loss = 0.98', 'MSE ≈ 0.98, Log Loss ≈ 4.61 (−ln 0.01, მკაცრი სასჯელი!)', 'ორივე ზუსტად 0.01-ია', 'ორივე ნულია'],
+      ans: 1,
+      exp: '<b>სწორია: Log Loss = 4.61 (vs MSE = 0.98)!</b> Log Loss თავდაჯერებულ შეცდომაზე უსასრულოდ იზრდება (−ln p), MSE კი 1-ზე ჩერდება.',
+      type: 'loss'
+    },
+    {
+      prompt: 'რაუნდი 4: გვაქვს გიგანტური Outlier (მაგ., სიმსივნის ზომა x = 25). რა მოუვა წრფივ რეგრესიას vs ლოგისტიკურ რეგრესიას?',
+      opts: ['ორივე ზუსტად ერთნაირად გატყდება', 'წრფივი საზღვარი დაირღვევა; სიგმოიდი რჩება (0, 1)-ში და მდგრადია', 'სიგმოიდი გაიზრდება +25-მდე', 'Outlier-ი არცერთზე არ მოქმედებს'],
+      ans: 1,
+      exp: '<b>სწორია!</b> წრფივი რეგრესია ძალით გადაიხრება x=25-სკენ და გააფუჭებს შუა წერტილებსაც; სიგმოიდი კი უკვე 0.99999-ზეა და თითქმის არ იძვრის!',
+      type: 'outlier'
+    }
+  ];
+  let curQ = 0;
+  let solvedQ = new Set();
+
+  function renderQuiz() {
+    const q = QUIZZES[curQ];
+    document.querySelectorAll('.q-tab').forEach(b => b.classList.toggle('sel', Number(b.dataset.q) === curQ));
+    document.getElementById('qPrompt').textContent = q.prompt;
+    const optsEl = document.getElementById('qOpts');
+    optsEl.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+    q.opts.forEach((txt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-btn';
+      btn.innerHTML = `<span class="opt-key">${letters[idx]}</span><span>${txt}</span>`;
+      btn.addEventListener('click', () => {
+        if (idx === q.ans) {
+          btn.classList.add('correct');
+          solvedQ.add(curQ);
+          document.getElementById('qScore').textContent = `გამოცნობილი: ${solvedQ.size} / 4`;
+          document.getElementById('qExpText').innerHTML = q.exp;
+          document.getElementById('qExp').classList.add('open');
+          drawQuizCanvas();
+        } else {
+          btn.classList.add('wrong');
+        }
+      });
+      optsEl.appendChild(btn);
+    });
+    const expEl = document.getElementById('qExp');
+    if (solvedQ.has(curQ)) {
+      document.getElementById('qExpText').innerHTML = q.exp;
+      expEl.classList.add('open');
+      drawQuizCanvas();
+    } else {
+      expEl.classList.remove('open');
+    }
+  }
+
+  function drawQuizCanvas() {
+    const cv = document.getElementById('qCanvas');
+    if (!cv || !document.getElementById('qExp').classList.contains('open')) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const dark = document.documentElement.dataset.theme !== 'light';
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = dark ? '#0b1120' : '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    const pad = 34;
+    const type = QUIZZES[curQ].type;
+    const sx = (x, xmin, xmax) => pad + ((x - xmin) / (xmax - xmin)) * (W - 2 * pad);
+    const sy = (y, ymin, ymax) => H - pad - ((y - ymin) / (ymax - ymin)) * (H - 2 * pad);
+
+    // Axes
+    ctx.strokeStyle = dark ? '#334155' : '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, pad); ctx.lineTo(pad, H - pad); ctx.lineTo(W - pad, H - pad);
+    ctx.stroke();
+
+    if (type === 'sig0' || type === 'sat' || type === 'outlier') {
+      const xmin = -6, xmax = 10;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const z = xmin + (i / 120) * (xmax - xmin);
+        const p = 1 / (1 + Math.exp(-z));
+        const px = sx(z, xmin, xmax), py = sy(p, 0, 1);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      if (type === 'sig0') {
+        const px = sx(0, xmin, xmax), py = sy(0.5, 0, 1);
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('z=0 → p=0.50', px + 10, py + 4);
+      } else if (type === 'sat') {
+        [[0, 0.5, '#fbbf24'], [2, 0.88, '#10b981'], [9.5, 0.9999, '#38bdf8']].forEach(([z, p, col]) => {
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(sx(z, xmin, xmax), sy(p, 0, 1), 6, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+        ctx.fillText('გაჯერების პლატო ≈ 1', sx(3.5, xmin, xmax), sy(0.84, 0, 1));
+      } else {
+        ctx.strokeStyle = '#ef4444'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx(-6, xmin, xmax), sy(0.15, 0, 1)); ctx.lineTo(sx(10, xmin, xmax), sy(0.75, 0, 1)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ef4444'; ctx.fillText('OLS იხრება Outlier-ისკენ', sx(-1.5, xmin, xmax), sy(0.32, 0, 1));
+      }
+    } else if (type === 'loss') {
+      // Plot LogLoss vs MSE for y=1
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 1; i <= 100; i++) {
+        const p = i / 100;
+        const l = Math.min(5, -Math.log(p));
+        const px = sx(p, 0, 1), py = sy(l, 0, 5);
+        i === 1 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const p = i / 100;
+        const l = (1 - p) * (1 - p);
+        const px = sx(p, 0, 1), py = sy(l, 0, 5);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ef4444'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Log Loss (4.61)', sx(0.12, 0, 1), sy(4.3, 0, 5));
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText('MSE (მაქს 1.0)', sx(0.12, 0, 1), sy(1.25, 0, 5));
+    }
+  }
+
+  document.querySelectorAll('.q-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curQ = Number(btn.dataset.q);
+      renderQuiz();
+    });
+  });
+  renderQuiz();
+
+  // ===== Stage 3: Clinic Threshold + ROC =====
+  const PATIENTS = [
+    { id: 'P01', p: 0.06, y: 0 },
+    { id: 'P02', p: 0.12, y: 0 },
+    { id: 'P03', p: 0.19, y: 1 },
+    { id: 'P04', p: 0.26, y: 0 },
+    { id: 'P05', p: 0.33, y: 0 },
+    { id: 'P06', p: 0.41, y: 0 },
+    { id: 'P07', p: 0.48, y: 0 },
+    { id: 'P08', p: 0.57, y: 1 },
+    { id: 'P09', p: 0.68, y: 1 },
+    { id: 'P10', p: 0.77, y: 0 },
+    { id: 'P11', p: 0.87, y: 1 },
+    { id: 'P12', p: 0.95, y: 1 }
+  ];
+  let clinicMode = 'oncology';
+  let showTruth = true;
+  let curT = 0.50;
+
+  function evalAt(t) {
+    let tp = 0, fp = 0, fn = 0, tn = 0;
+    PATIENTS.forEach(pt => {
+      const pred = pt.p >= t ? 1 : 0;
+      if (pred === 1 && pt.y === 1) tp++;
+      else if (pred === 1 && pt.y === 0) fp++;
+      else if (pred === 0 && pt.y === 1) fn++;
+      else tn++;
+    });
+    return { tp, fp, fn, tn };
+  }
+
+  function renderClinic() {
+    document.getElementById('threshVal').textContent = curT.toFixed(2);
+    document.getElementById('threshSlider').value = curT.toFixed(2);
+    const grid = document.getElementById('patientsGrid');
+    grid.innerHTML = '';
+
+    PATIENTS.forEach(pt => {
+      const pred = pt.p >= curT ? 1 : 0;
+      let res = 'TN';
+      if (pred === 1 && pt.y === 1) res = 'TP';
+      else if (pred === 1 && pt.y === 0) res = 'FP';
+      else if (pred === 0 && pt.y === 1) res = 'FN';
+
+      const card = document.createElement('div');
+      card.className = 'p-card ' + (pred ? 'pred-pos' : 'pred-neg') + (showTruth ? ' res-' + res : '');
+      const actLabel = clinicMode === 'oncology'
+        ? (pred ? '🔬 ბიოფსია (1)' : '🏠 სახლში (0)')
+        : (pred ? '🔒 დაბლოკვა (1)' : '💳 გატარება (0)');
+      const truthTxt = !showTruth
+        ? '<span style="color:var(--muted);">დიაგნოზი: ?</span>'
+        : (pt.y === 1 ? '⚠️ სიმართლე: 1 (ავად/თაღლ.)' : '✓ სიმართლე: 0 (ჯანმრთ./სუფთა)');
+      const badgeTxt = showTruth ? res : (pred ? 'პროგნ: 1' : 'პროგნ: 0');
+      card.innerHTML = `
+        <div class="p-id"><span>${pt.id}</span><span>${badgeTxt}</span></div>
+        <div class="p-prob">${Math.round(pt.p * 100)}%</div>
+        <div class="p-tag" style="background:var(--surface3);">${actLabel}</div>
+        <div class="p-truth">${truthTxt}</div>
+      `;
+      grid.appendChild(card);
+    });
+
+    const m = evalAt(curT);
+    const rec = m.tp / (m.tp + m.fn);
+    const prec = (m.tp + m.fp) ? m.tp / (m.tp + m.fp) : 1;
+    const fpr = m.fp / (m.fp + m.tn);
+    const acc = (m.tp + m.tn) / PATIENTS.length;
+
+    document.getElementById('cmTP').textContent = m.tp;
+    document.getElementById('cmFP').textContent = m.fp;
+    document.getElementById('cmFN').textContent = m.fn;
+    document.getElementById('cmTN').textContent = m.tn;
+    document.getElementById('mRec').textContent = Math.round(rec * 100) + '%';
+    document.getElementById('mPrec').textContent = Math.round(prec * 100) + '%';
+    document.getElementById('mFPR').textContent = Math.round(fpr * 100) + '%';
+    document.getElementById('mAcc').textContent = Math.round(acc * 100) + '%';
+
+    const costs = clinicMode === 'oncology' ? { fn: 10000, fp: 500 } : { fn: 2000, fp: 1500 };
+    const totalCost = m.fn * costs.fn + m.fp * costs.fp;
+    const base = evalAt(0.50);
+    const baseCost = base.fn * costs.fn + base.fp * costs.fp;
+    const diff = baseCost - totalCost;
+
+    const cb = document.getElementById('costBanner');
+    cb.className = 'cost-banner' + (diff > 0 ? ' beat' : (diff < 0 ? ' worse' : ''));
+    const diffTxt = diff > 0
+      ? `🎉 სტანდარტულ t=0.50-თან (${baseCost.toLocaleString()}₾) შედარებით დაზოგეთ ${diff.toLocaleString()}₾!`
+      : (diff < 0 ? `⚠️ t=0.50-თან შედარებით ზარალი მეტია ${Math.abs(diff).toLocaleString()}₾-ით.` : 'ეს არის სტანდარტული t=0.50 ბაზა — სცადეთ გაუმჯობესება!');
+    cb.innerHTML = `ჯამური ზარალი: <strong>${totalCost.toLocaleString()}₾</strong> (${m.fn}×${costs.fn.toLocaleString()} + ${m.fp}×${costs.fp.toLocaleString()}) · ${diffTxt}`;
+
+    drawROC();
+  }
+
+  function drawROC() {
+    const cv = document.getElementById('rocCanvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const dark = document.documentElement.dataset.theme !== 'light';
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = dark ? '#0b1120' : '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    const padL = 52, padR = 24, padT = 22, padB = 44;
+    const gx = x => padL + x * (W - padL - padR);
+    const gy = y => H - padB - y * (H - padT - padB);
+
+    // Grid
+    ctx.strokeStyle = dark ? '#1e293b' : '#e2e8f0';
+    ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1].forEach(v => {
+      ctx.beginPath(); ctx.moveTo(gx(0), gy(v)); ctx.lineTo(gx(1), gy(v)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gx(v), gy(0)); ctx.lineTo(gx(v), gy(1)); ctx.stroke();
+    });
+
+    // Diagonal random
+    ctx.strokeStyle = dark ? '#475569' : '#94a3b8';
+    ctx.setLineDash([6, 5]); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(gx(0), gy(0)); ctx.lineTo(gx(1), gy(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Exact ROC points
+    const desc = [...PATIENTS].sort((a, b) => b.p - a.p);
+    const P = PATIENTS.filter(x => x.y === 1).length;
+    const N = PATIENTS.length - P;
+    const pts = [{ fpr: 0, tpr: 0 }];
+    let tp = 0, fp = 0;
+    desc.forEach(pt => {
+      pt.y === 1 ? tp++ : fp++;
+      pts.push({ fpr: fp / N, tpr: tp / P });
+    });
+
+    let auc = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      auc += (pts[i + 1].fpr - pts[i].fpr) * (pts[i + 1].tpr + pts[i].tpr) / 2;
+    }
+    document.getElementById('aucBadge').textContent = `AUC = ${auc.toFixed(3)}`;
+
+    // Fill area
+    ctx.fillStyle = dark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(2, 132, 199, 0.12)';
+    ctx.beginPath();
+    ctx.moveTo(gx(0), gy(0));
+    pts.forEach(pt => ctx.lineTo(gx(pt.fpr), gy(pt.tpr)));
+    ctx.lineTo(gx(1), gy(0));
+    ctx.closePath(); ctx.fill();
+
+    // Curve
+    ctx.strokeStyle = dark ? '#38bdf8' : '#0284c7';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(gx(pt.fpr), gy(pt.tpr)) : ctx.lineTo(gx(pt.fpr), gy(pt.tpr)));
+    ctx.stroke();
+
+    // Current dot
+    const m = evalAt(curT);
+    const curFPR = m.fp / N;
+    const curTPR = m.tp / P;
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+    ctx.beginPath(); ctx.arc(gx(curFPR), gy(curTPR), 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(gx(curFPR), gy(curTPR), 8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(`t=${curT.toFixed(2)} (FPR=${Math.round(curFPR * 100)}%, TPR=${Math.round(curTPR * 100)}%)`, Math.min(gx(curFPR) + 12, W - 215), Math.max(gy(curTPR) - 10, 22));
+    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+    ctx.font = '12.5px sans-serif';
+    ctx.fillText('FPR (ცრუ განგაში)', W / 2 - 55, H - 12);
+    ctx.save();
+    ctx.translate(16, H / 2 + 45);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('TPR / Recall', 0, 0);
+    ctx.restore();
+  }
+
+  document.getElementById('threshSlider').addEventListener('input', (e) => {
+    curT = Number(e.target.value);
+    renderClinic();
+  });
+  document.querySelectorAll('.t-preset').forEach(b => {
+    b.addEventListener('click', () => {
+      curT = Number(b.dataset.t);
+      renderClinic();
+    });
+  });
+  document.querySelectorAll('.c-mode').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.c-mode').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      clinicMode = b.dataset.mode;
+      renderClinic();
+    });
+  });
+  document.getElementById('toggleTruthBtn').addEventListener('click', (e) => {
+    showTruth = !showTruth;
+    e.target.textContent = showTruth ? '👁 რეალური დიაგნოზი: ჩანს' : '🙈 რეალური დიაგნოზი: დამალულია';
+    renderClinic();
+  });
+  renderClinic();
+
+  // ===== Stage 4: Timer & Hint & Leaderboard =====
+  document.getElementById('hintBtn').addEventListener('click', () => {
+    const box = document.getElementById('hintBox');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  });
+
+  let timerBase = 420, timerLeft = 420, timerInt = null;
+  function renderTimer() {
+    const m = Math.floor(timerLeft / 60);
+    const s = timerLeft % 60;
+    const el = document.getElementById('timerDisplay');
+    el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    el.classList.toggle('urgent', timerLeft <= 30 && timerLeft > 0);
+    if (timerLeft === 0) el.textContent = '00:00 ⏰';
+  }
+  document.querySelectorAll('.t-set').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.t-set').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      clearInterval(timerInt); timerInt = null;
+      timerBase = timerLeft = Number(b.dataset.sec);
+      renderTimer();
+    });
+  });
+  document.getElementById('timerStart').addEventListener('click', () => {
+    if (timerInt || timerLeft <= 0) return;
+    timerInt = setInterval(() => {
+      if (timerLeft > 0) { timerLeft--; renderTimer(); }
+      else { clearInterval(timerInt); timerInt = null; }
+    }, 1000);
+  });
+  document.getElementById('timerPause').addEventListener('click', () => {
+    clearInterval(timerInt); timerInt = null;
+  });
+  document.getElementById('timerReset').addEventListener('click', () => {
+    clearInterval(timerInt); timerInt = null;
+    timerLeft = timerBase;
+    renderTimer();
+  });
+
+  let lbEntries = [];
+  function renderLB() {
+    const body = document.getElementById('lbBody');
+    if (!lbEntries.length) {
+      body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px;">ჯერ არავინ დამატებულა — ჩაწერეთ პირველი სტუდენტის შედეგი!</td></tr>';
+      return;
+    }
+    lbEntries.sort((a, b) => (a.fn - b.fn) || (a.fp - b.fp));
+    body.innerHTML = '';
+    lbEntries.forEach((row, idx) => {
+      const tr = document.createElement('tr');
+      if (idx === 0) tr.className = 'top1';
+      tr.innerHTML = `
+        <td>${idx === 0 ? '👑 #1' : '#' + (idx + 1)}</td>
+        <td>${row.name}</td>
+        <td><code>${row.t}</code></td>
+        <td style="color:${row.fn === 0 ? 'var(--good)' : 'var(--bad)'};font-weight:800;">${row.fn}</td>
+        <td>${row.fp}</td>
+        <td><button type="button" class="icon-btn lb-del" data-i="${idx}">✕</button></td>
+      `;
+      body.appendChild(tr);
+    });
+    body.querySelectorAll('.lb-del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lbEntries.splice(Number(btn.dataset.i), 1);
+        renderLB();
+      });
+    });
+  }
+  document.getElementById('lbAddBtn').addEventListener('click', () => {
+    const nameEl = document.getElementById('lbName');
+    const tEl = document.getElementById('lbThresh');
+    const fnEl = document.getElementById('lbFN');
+    const fpEl = document.getElementById('lbFP');
+    const name = nameEl.value.trim();
+    if (!name) return;
+    const t = tEl.value.trim() || '—';
+    const fn = Math.max(0, parseInt(fnEl.value || '0', 10));
+    const fp = Math.max(0, parseInt(fpEl.value || '0', 10));
+    lbEntries.push({ name: name.replace(/[<>&"]/g, ''), t, fn, fp });
+    nameEl.value = ''; tEl.value = ''; fnEl.value = ''; fpEl.value = '';
+    renderLB();
+  });
+  document.getElementById('lbClearBtn').addEventListener('click', () => {
+    lbEntries = [];
+    renderLB();
+  });
+
+  // ===== Stage 5: Flashcards =====
+  document.querySelectorAll('.flash-card').forEach(card => {
+    const flip = () => card.classList.toggle('revealed');
+    card.addEventListener('click', flip);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  });
+})();
+</script>
+</body>
+</html>

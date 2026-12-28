@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XIII კვირა: ბაიესის კლასიფიკატორი (Naive Bayes) — სპამ-ფილტრი</title>
+<style>
+:root{
+  --bg:#f6f6f2; --surface:#ffffff; --surface2:#f2f2ed; --text:#1b1d22; --muted:#5d626d; --border:#e1e1da;
+  --c-spam:#dc2626; --c-spam-bg:rgba(220,38,38,.10);
+  --c-ham:#059669; --c-ham-bg:rgba(5,150,105,.10);
+  --c-accent:#2563eb; --c-warn:#b45309; --c-warn-bg:rgba(245,158,11,.13);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038;
+    --c-spam:#f87171; --c-spam-bg:rgba(248,113,113,.14);
+    --c-ham:#34d399; --c-ham-bg:rgba(52,211,153,.14);
+    --c-accent:#60a5fa; --c-warn:#fbbf24; --c-warn-bg:rgba(251,191,36,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111317; --surface:#1a1d23; --surface2:#15181d; --text:#e9eaee; --muted:#9ba1ad; --border:#2c3038;
+  --c-spam:#f87171; --c-spam-bg:rgba(248,113,113,.14);
+  --c-ham:#34d399; --c-ham-bg:rgba(52,211,153,.14);
+  --c-accent:#60a5fa; --c-warn:#fbbf24; --c-warn-bg:rgba(251,191,36,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1020px;margin:0 auto;padding:0 16px 40px}
+header.hero{padding:34px 0 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hero h1{font-size:clamp(24px,4vw,36px);line-height:1.15;margin:0 0 8px}
+.hero .lead{color:var(--muted);margin:0;max-width:720px;font-size:15.5px}
+.theme-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:600}
+.theme-btn:hover{border-color:var(--c-accent)}
+section.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;margin:20px 0;box-shadow:var(--shadow)}
+@media(max-width:640px){section.card{padding:16px}}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h2{font-size:clamp(20px,2.8vw,26px);margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:780px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--surface2);border-radius:12px;overflow:hidden}
+th,td{padding:9px 12px;border-bottom:1px solid var(--border);text-align:center}
+th:first-child,td:first-child{text-align:left}
+th{background:rgba(37,99,235,.09);color:var(--text);font-weight:700}
+tr:last-child td{border-bottom:none}
+.row-label{font-weight:600;color:var(--muted);font-size:13px;margin:12px 0 6px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.word-btn{padding:8px 14px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-size:14px;font-weight:600;transition:all .15s}
+.word-btn.active{background:var(--c-accent);border-color:var(--c-accent);color:#fff}
+.preset-btn{padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:12.5px}
+.preset-btn:hover{border-color:var(--c-accent)}
+.toggle-wrap{display:flex;align-items:center;gap:10px;background:var(--surface2);padding:10px 14px;border-radius:12px;border:1px solid var(--border);margin-top:10px}
+.toggle-wrap input{width:18px;height:18px;cursor:pointer;accent-color:var(--c-accent)}
+.toggle-wrap label{cursor:pointer;font-weight:600;font-size:14px}
+.alert{display:none;margin-top:12px;padding:11px 14px;border-radius:12px;background:var(--c-warn-bg);border:1.5px solid var(--c-warn);color:var(--text);font-size:14px;font-weight:600}
+.alert.show{display:block}
+.formula-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-family:"Consolas","Courier New",monospace;font-size:13px;line-height:1.65;overflow-x:auto}
+.verdict{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;margin:12px 0;font-weight:700;font-size:16px}
+.verdict.spam{background:var(--c-spam-bg);border:1.5px solid var(--c-spam);color:var(--c-spam)}
+.verdict.ham{background:var(--c-ham-bg);border:1.5px solid var(--c-ham);color:var(--c-ham)}
+.bar-group{margin:10px 0}
+.bar-head{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;margin-bottom:4px}
+.bar-track{height:16px;background:var(--surface2);border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+.bar-fill{height:100%;transition:width .25s ease}
+.bar-fill.spam{background:var(--c-spam)}
+.bar-fill.ham{background:var(--c-ham)}
+.note{font-size:13.5px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">BTU · XIII კვირა · ინტერაქტიული სიმულატორი</div>
+      <h1>ბაიესის კლასიფიკატორი (Naive Bayes)</h1>
+      <p class="lead">ჩართეთ და გამორთეთ სიტყვები 5-სიტყვიან ცოცხალ სპამ-ფილტრში, შეამოწმეთ ნულოვანი სიხშირის ბომბი (<code>× 0</code>) და <code>Laplace Smoothing (+1)</code>.</p>
+    </div>
+    <button type="button" id="themeBtn" class="theme-btn">თემის შეცვლა</button>
+  </header>
+
+  <section class="card">
+    <div class="eyebrow">MultinomialNB · ტექსტის სპამ-ფილტრი</div>
+    <h2>5-სიტყვიანი ცოცხალი სპამ-ფილტრი (დაფის მაგალითი)</h2>
+    <div class="grid2">
+      <div>
+        <table>
+          <thead>
+            <tr><th>სიტყვა</th><th>Spam-ში (3-დან)</th><th>Ham-ში (7-დან)</th></tr>
+          </thead>
+          <tbody id="wordTableBody"></tbody>
+        </table>
+
+        <div class="row-label">აირჩიეთ სიტყვები ახალ წერილში:</div>
+        <div class="btn-row" id="wordButtons"></div>
+
+        <div class="row-label">სწრაფი მაგალითები:</div>
+        <div class="btn-row">
+          <button type="button" class="preset-btn" id="preset1">„მოიგე ფასდაკლება“</button>
+          <button type="button" class="preset-btn" id="preset2">„მოიგე ფასდაკლება მილიონი“ (×0 ბომბი!)</button>
+          <button type="button" class="preset-btn" id="preset3">„ანგარიში შეხვედრა“</button>
+        </div>
+
+        <div class="toggle-wrap">
+          <input type="checkbox" id="laplaceToggle">
+          <label for="laplaceToggle">Laplace Smoothing (<code>alpha = 1</code>: <code>+1</code> მთვლელში, <code>+5</code> მნიშვნელში)</label>
+        </div>
+
+        <div class="alert" id="zeroAlert"></div>
+      </div>
+
+      <div>
+        <div id="verdictBox" class="verdict spam">
+          <span id="verdictLabel">შედეგი: Spam</span>
+          <span id="verdictConf">82.4%</span>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-head"><span>P(Spam | წერილი)</span><span id="spamPct">0%</span></div>
+          <div class="bar-track"><div class="bar-fill spam" id="spamBar" style="width:50%"></div></div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-head"><span>P(Ham | წერილი)</span><span id="hamPct">0%</span></div>
+          <div class="bar-track"><div class="bar-fill ham" id="hamBar" style="width:50%"></div></div>
+        </div>
+
+        <div class="row-label">ნაბიჯ-ნაბიჯ გამოთვლა (მნიშვნელის გარეშე):</div>
+        <div class="formula-box" id="formulaBox"></div>
+        <p class="note">სულ 10 წერილი: <code>P(Spam) = 3/10 = 0.30</code>, <code>P(Ham) = 7/10 = 0.70</code>, ლექსიკონის ზომა <code>V = 5</code>.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const themeBtn = document.getElementById("themeBtn");
+  themeBtn.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+  });
+
+  const N_SPAM = 3;
+  const N_HAM = 7;
+  const N_TOTAL = N_SPAM + N_HAM;
+  const V = 5;
+  const WORDS = [
+    { key: "მოიგე", spam: 2, ham: 1 },
+    { key: "ფასდაკლება", spam: 2, ham: 2 },
+    { key: "შეხვედრა", spam: 0, ham: 5 },
+    { key: "ანგარიში", spam: 1, ham: 3 },
+    { key: "მილიონი", spam: 0, ham: 1 },
+  ];
+  const selected = new Set(["მოიგე", "ფასდაკლება"]);
+
+  const tbody = document.getElementById("wordTableBody");
+  const btnWrap = document.getElementById("wordButtons");
+  const laplaceToggle = document.getElementById("laplaceToggle");
+  const zeroAlert = document.getElementById("zeroAlert");
+  const verdictBox = document.getElementById("verdictBox");
+  const verdictLabel = document.getElementById("verdictLabel");
+  const verdictConf = document.getElementById("verdictConf");
+  const spamPct = document.getElementById("spamPct");
+  const hamPct = document.getElementById("hamPct");
+  const spamBar = document.getElementById("spamBar");
+  const hamBar = document.getElementById("hamBar");
+  const formulaBox = document.getElementById("formulaBox");
+
+  WORDS.forEach((w) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td><strong>" + w.key + "</strong></td><td>" + w.spam + "</td><td>" + w.ham + "</td>";
+    tbody.appendChild(tr);
+
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "word-btn";
+    b.textContent = w.key;
+    b.dataset.key = w.key;
+    b.addEventListener("click", () => {
+      if (selected.has(w.key)) selected.delete(w.key);
+      else selected.add(w.key);
+      renderSpam();
+    });
+    btnWrap.appendChild(b);
+  });
+
+  function setPreset(list) {
+    selected.clear();
+    list.forEach((k) => selected.add(k));
+    renderSpam();
+  }
+  document.getElementById("preset1").addEventListener("click", () => setPreset(["მოიგე", "ფასდაკლება"]));
+  document.getElementById("preset2").addEventListener("click", () => setPreset(["მოიგე", "ფასდაკლება", "მილიონი"]));
+  document.getElementById("preset3").addEventListener("click", () => setPreset(["ანგარიში", "შეხვედრა"]));
+  laplaceToggle.addEventListener("change", renderSpam);
+
+  function fmtNum(v) {
+    if (v === 0) return "0";
+    if (v < 0.001) return v.toFixed(6);
+    if (v < 0.01) return v.toFixed(5);
+    return v.toFixed(4);
+  }
+
+  function renderSpam() {
+    Array.from(btnWrap.children).forEach((btn) => {
+      btn.classList.toggle("active", selected.has(btn.dataset.key));
+    });
+
+    const smooth = laplaceToggle.checked;
+    const addN = smooth ? 1 : 0;
+    const addD = smooth ? V : 0;
+
+    let sScore = N_SPAM / N_TOTAL;
+    let hScore = N_HAM / N_TOTAL;
+    const sParts = [N_SPAM + "/" + N_TOTAL];
+    const hParts = [N_HAM + "/" + N_TOTAL];
+    const zeroSpam = [];
+    const zeroHam = [];
+
+    WORDS.forEach((w) => {
+      if (!selected.has(w.key)) return;
+      const sn = w.spam + addN;
+      const sd = N_SPAM + addD;
+      const hn = w.ham + addN;
+      const hd = N_HAM + addD;
+      sScore *= sn / sd;
+      hScore *= hn / hd;
+      sParts.push(sn + "/" + sd);
+      hParts.push(hn + "/" + hd);
+      if (sn === 0) zeroSpam.push(w.key);
+      if (hn === 0) zeroHam.push(w.key);
+    });
+
+    const sum = sScore + hScore;
+    const pSpam = sum > 0 ? (sScore / sum) * 100 : 50;
+    const pHam = sum > 0 ? (hScore / sum) * 100 : 50;
+
+    spamPct.textContent = pSpam.toFixed(1) + "%";
+    hamPct.textContent = pHam.toFixed(1) + "%";
+    spamBar.style.width = pSpam.toFixed(1) + "%";
+    hamBar.style.width = pHam.toFixed(1) + "%";
+
+    const isSpam = sScore >= hScore;
+    verdictBox.className = "verdict " + (isSpam ? "spam" : "ham");
+    verdictLabel.textContent = "შედეგი: " + (isSpam ? "Spam" : "Ham (არა-სპამი)");
+    verdictConf.textContent = (isSpam ? pSpam : pHam).toFixed(1) + "%";
+
+    const modeTag = smooth ? "alpha = 1 (Laplace +1/+5)" : "alpha = 0 (Smoothing გამორთულია)";
+    const chosenText = selected.size > 0 ? Array.from(selected).join(", ") : "(სიტყვა არ არის არჩეული)";
+    formulaBox.textContent =
+      "რეჟიმი: " + modeTag + "\n" +
+      "წერილი: {" + chosenText + "}\n\n" +
+      "Score(Spam) = " + sParts.join(" × ") + "\n" +
+      "            = " + fmtNum(sScore) + "\n\n" +
+      "Score(Ham)  = " + hParts.join(" × ") + "\n" +
+      "            = " + fmtNum(hScore);
+
+    if (!smooth && (zeroSpam.length > 0 || zeroHam.length > 0)) {
+      zeroAlert.classList.add("show");
+      zeroAlert.textContent =
+        "⚠ ნულოვანი სიხშირის ბომბი (× 0)! სიტყვა „" +
+        (zeroSpam.length > 0 ? zeroSpam.join("“, „") : zeroHam.join("“, „")) +
+        "“ Spam-ში 0-ჯერ გვხვდება და მთელ ნამრავლს ანულებს. ჩართეთ Laplace Smoothing!";
+    } else {
+      zeroAlert.classList.remove("show");
+    }
+  }
+
+  renderSpam();
+})();
+</script>
+</body>
+</html>

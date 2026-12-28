@@ -23,6 +23,8 @@
 | **04** | სრული ML ციკლი ერთ ამოცანაზე (Pipeline, PCA, GridSearchCV)             | [student_notebook.ipynb](week_04/student_notebook.ipynb) | —                                  |
 | **06** | მრავალშრიანი ქსელი (XOR, Hidden Layer, ReLU, Backpropagation, MLP)     | [student_notebook.ipynb](week_06/student_notebook.ipynb) | —                                  |
 | **07** | დამხმარე ვექტორების მანქანა (SVM, Margin, C პარამეტრი, Kernel Trick)   | [student_notebook.ipynb](week_07/student_notebook.ipynb) | —                                  |
+| **12** | ლოგისტიკური რეგრესია (სიგმოიდი, Cross-Entropy / Log Loss, ზღურბლი, ROC-AUC) | [student_notebook.ipynb](week_12/student_notebook.ipynb) | — |
+| **13** | ბაიესის კლასიფიკატორი (Naive Bayes, სპამ-ფილტრი, Laplace Smoothing) | [student_notebook.ipynb](week_13/student_notebook.ipynb) | — |
 
 ---
 
