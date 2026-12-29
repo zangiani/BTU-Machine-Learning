@@ -526,6 +526,18 @@
   <!-- ============================================================ -->
   <div id="tab-week14" class="tab-content active">
 
+    <!-- Prominent Live Workshop & Simulator Banner -->
+    <div class="card card-cyan" style="margin-bottom: 20px; background: linear-gradient(135deg, rgba(6, 182, 212, 0.14) 0%, rgba(99, 102, 241, 0.14) 100%); border: 1px solid rgba(56, 189, 248, 0.45); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+      <div style="min-width: 260px; flex: 1;">
+        <h3 style="margin-bottom: 6px;">🚀 ინტერაქციული პრაქტიკა: Live Workshop &amp; სიმულატორი <span class="badge badge-cyan">4 ეტაპი</span></h3>
+        <p style="font-size:0.9rem; color:var(--text-muted); margin:0;">3 მთავარი იდეა კოდის გარეშე, გაფუჭებული მოდელის დიაგნოსტიკა (<strong>3 ბაგი</strong>), <strong>6 რეალური კეისის ბლიცი</strong> და <code>fit()</code>-ების თვლის 30-წამიანი ტესტი.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <a href="week_15/live_workshop.html" target="_blank" class="btn btn-print" style="padding: 11px 18px; font-size: 0.94rem;">🚀 გახსენი Live Workshop ↗</a>
+        <a href="week_15/index.html" target="_blank" class="btn" style="padding: 11px 16px; font-size: 0.9rem;">📊 Heatmap &amp; Pipeline სიმულატორი ↗</a>
+      </div>
+    </div>
+
     <!-- Section 1: GridSearchCV & RandomizedSearchCV -->
     <div class="grid grid-2">
       <div class="card card-cyan">
@@ -542,13 +554,13 @@
 
       <div class="card card-amber">
         <h3>ბადის აფეთქება vs RandomizedSearchCV <span class="badge badge-amber">Recipe 12.2</span></h3>
-        <p style="font-size:0.88rem; color:var(--text-muted);">თუ <code>5</code> ჰიპერპარამეტრს თითოეულს <code>5</code> მნიშვნელობა აქვს, <code>GridSearchCV</code> <code>5-fold</code>-ზე აკეთებს $5^5 \times 5 = 15{,}625$ გაშვებას!</p>
+        <p style="font-size:0.88rem; color:var(--text-muted);">თუ <code>5</code> ჰიპერპარამეტრს თითოეულს <code>5</code> მნიშვნელობა აქვს, <code>GridSearchCV</code> <code>5-fold</code>-ზე აკეთებს $5^5 \times 5 + 1 = 15{,}626$ გაშვებას (<code>+1</code> = საბოლოო <code>refit</code> ორივე მეთოდში).</p>
         <div class="formula-box">
-          $$\text{Grid: } m^p \times k \qquad \text{vs} \qquad \text{Random: } n_{\text{iter}} \times k + 1$$
+          $$\text{Grid: } m^p \times k + 1 \qquad \text{vs} \qquad \text{Random: } n_{\text{iter}} \times k + 1$$
         </div>
         <ul class="details">
-          <li><strong><code>RandomizedSearchCV(n_iter=20, cv=5)</code>:</strong> მხოლოდ <code>100</code> <code>fit()</code> (+<code>1 refit</code>) — დაახლოებით <strong><code>156</code>-ჯერ სწრაფი</strong>!</li>
-          <li><strong>რატომ პოულობს უკეთეს პიკს:</strong> შემთხვევითი წერტილები ბადის უჯრებს <strong>შორისაც</strong> ხვდება და ვიწრო ოპტიმუმს ხშირად უფრო ზუსტად იჭერს.</li>
+          <li><strong>როდის ჯობია <code>GridSearchCV</code>:</strong> პატარა ბადეზე (<code>1–2</code> ჰიპერპარამეტრი) გარანტირებულად ამოწმებს ყველა მითითებულ კომბინაციას — შედეგი <code>100%</code>-ით განმეორებადია და არაფერი ეპარება.</li>
+          <li><strong>როდის ჯობია <code>RandomizedSearchCV</code>:</strong> დიდ სივრცეში (<code>3+</code> ჰიპერპარამეტრი) იცავს ბადის აფეთქებისგან (<code>n_iter=20 → 101 fit()</code>) და უჯრებს შორისაც ეძებს, მაგრამ შემთხვევითია — მცირე <code>n_iter</code>-ზე შეიძლება კარგი წერტილი გამოტოვოს.</li>
         </ul>
       </div>
     </div>
@@ -558,7 +570,7 @@
       <h3>ინტერაქციული ვიზუალიზაცია: GridSearchCV vs RandomizedSearchCV (2D ლანდშაფტი) <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
       <div class="grid" style="margin-bottom: 0; align-items: start;">
         <div style="min-width:0;">
-          <p style="font-size:0.88rem; color:var(--text-muted);">შეადარეთ რეგულარული ბადე და შემთხვევითი ძებნა ვიწრო ოპტიმუმის (<code>★</code>) პოვნაში. ნახეთ, როგორ ეპარება <code>Grid 3×3</code>-ს პიკი ბადის წერტილებს შორის:</p>
+          <p style="font-size:0.88rem; color:var(--text-muted);">შეადარეთ რეგულარული ბადე და შემთხვევითი ძებნა ვიწრო ოპტიმუმის (<code>★</code>) პოვნაში. დააკლიკეთ <code>🎲 ახალი წერტილები</code> რამდენჯერმე და ნახეთ, რომ <code>Random</code> ზოგჯერ იჭერს პიკს, ზოგჯერ კი — ვერა:</p>
           <div class="viz-controls" style="margin-top:10px;">
             <button class="btn" data-w14-mode="grid3" aria-pressed="true">Grid 3×3 (9)</button>
             <button class="btn" data-w14-mode="grid5" aria-pressed="false">Grid 5×5 (25)</button>
@@ -2564,7 +2576,7 @@
               <td><strong>RandomizedSearchCV გაშვებები (XIV)</strong></td>
               <td>$$\text{fits} = n_{\text{iter}} \times k_{\text{fold}} + 1_{\text{refit}}$$</td>
               <td><code>RandomizedSearchCV(pipe, dist, n_iter=20)</code></td>
-              <td>ბადის აფეთქებისას ($5^5\times 5 = 15{,}625$) ბევრად სწრაფია</td>
+              <td>დიდ ბადეზე ($5^5\times 5 + 1 = 15{,}626$) სწრაფია; მცირე <code>n_iter</code>-ზე შეიძლება პიკი გამოტოვოს</td>
             </tr>
           </tbody>
         </table>
