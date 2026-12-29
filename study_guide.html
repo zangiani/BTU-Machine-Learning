@@ -505,7 +505,10 @@
 
   <!-- Navigation Tabs -->
   <div class="tabs-nav">
-    <button class="tab-btn active" onclick="switchTab('tab-week11')">⚖️ XI კვირა: რეგულარიზაცია (Ridge &amp; Lasso)</button>
+    <button class="tab-btn active" onclick="switchTab('tab-week14')">🎛️ XIV კვირა: GridSearchCV, Pipeline &amp; 6 მოდელი</button>
+    <button class="tab-btn" onclick="switchTab('tab-week13')">✉️ XIII კვირა: ბაიესის კლასიფიკატორი (Naive Bayes)</button>
+    <button class="tab-btn" onclick="switchTab('tab-week12')">🎯 XII კვირა: ლოგისტიკური რეგრესია &amp; ენტროპია</button>
+    <button class="tab-btn" onclick="switchTab('tab-week11')">⚖️ XI კვირა: რეგულარიზაცია (Ridge &amp; Lasso)</button>
     <button class="tab-btn" onclick="switchTab('tab-week10')">🔗 X კვირა: კორელაცია &amp; მულტიკოლინეარობა</button>
     <button class="tab-btn" onclick="switchTab('tab-week9')">📈 IX კვირა: წრფივი რეგრესია</button>
     <button class="tab-btn" onclick="switchTab('tab-week7')">🛡️ VII კვირა: დამხმარე ვექტორები (SVM)</button>
@@ -519,9 +522,385 @@
   </div>
 
   <!-- ============================================================ -->
+  <!-- TAB 000000: WEEK 14 (GRIDSEARCHCV, PIPELINE & 6 MODELS)      -->
+  <!-- ============================================================ -->
+  <div id="tab-week14" class="tab-content active">
+
+    <!-- Section 1: GridSearchCV & RandomizedSearchCV -->
+    <div class="grid grid-2">
+      <div class="card card-cyan">
+        <h3>პარამეტრი vs ჰიპერპარამეტრი &amp; GridSearchCV <span class="badge badge-cyan">Recipe 12.1</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);"><strong>პარამეტრებს</strong> (<code>w</code>, <code>b</code>) მოდელი თვითონ სწავლობს <code>fit()</code>-ის დროს; <strong>ჰიპერპარამეტრებს</strong> (<code>k</code>, <code>C</code>, <code>alpha</code>) კი ჩვენ ვარჩევთ <code>fit()</code>-მდე — სისტემურად ბადისებრთა ძებნით:</p>
+        <div class="formula-box">
+          $$\text{სულ გაშვებები (fits)} = (\text{კომბინაციები}) \times k_{\text{fold}} + 1_{\text{refit}}$$
+        </div>
+        <ul class="details">
+          <li><strong>დაფის მაგალითი:</strong> <code>C</code> (<code>3</code> მნიშვნელობა) × <code>gamma</code> (<code>3</code>) × <code>cv=5</code> = <code>45</code> გაწვრთნა + <code>1 refit</code> მთელ <code>X_train</code>-ზე = <strong><code>46</code> <code>fit()</code></strong>.</li>
+          <li><strong>ოქროს წესი:</strong> <code>X_test</code> იხსნება მხოლოდ ერთხელ, სულ ბოლოს — ჰიპერპარამეტრები ირჩევა მხოლოდ კროს-ვალიდაციით (<code>grid.best_score_</code>).</li>
+        </ul>
+      </div>
+
+      <div class="card card-amber">
+        <h3>ბადის აფეთქება vs RandomizedSearchCV <span class="badge badge-amber">Recipe 12.2</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">თუ <code>5</code> ჰიპერპარამეტრს თითოეულს <code>5</code> მნიშვნელობა აქვს, <code>GridSearchCV</code> <code>5-fold</code>-ზე აკეთებს $5^5 \times 5 = 15{,}625$ გაშვებას!</p>
+        <div class="formula-box">
+          $$\text{Grid: } m^p \times k \qquad \text{vs} \qquad \text{Random: } n_{\text{iter}} \times k + 1$$
+        </div>
+        <ul class="details">
+          <li><strong><code>RandomizedSearchCV(n_iter=20, cv=5)</code>:</strong> მხოლოდ <code>100</code> <code>fit()</code> (+<code>1 refit</code>) — დაახლოებით <strong><code>156</code>-ჯერ სწრაფი</strong>!</li>
+          <li><strong>რატომ პოულობს უკეთეს პიკს:</strong> შემთხვევითი წერტილები ბადის უჯრებს <strong>შორისაც</strong> ხვდება და ვიწრო ოპტიმუმს ხშირად უფრო ზუსტად იჭერს.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 2: Interactive Week 14 Visualizer -->
+    <div class="card card-indigo" style="margin-bottom: 24px;">
+      <h3>ინტერაქციული ვიზუალიზაცია: GridSearchCV vs RandomizedSearchCV (2D ლანდშაფტი) <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
+      <div class="grid" style="margin-bottom: 0; align-items: start;">
+        <div style="min-width:0;">
+          <p style="font-size:0.88rem; color:var(--text-muted);">შეადარეთ რეგულარული ბადე და შემთხვევითი ძებნა ვიწრო ოპტიმუმის (<code>★</code>) პოვნაში. ნახეთ, როგორ ეპარება <code>Grid 3×3</code>-ს პიკი ბადის წერტილებს შორის:</p>
+          <div class="viz-controls" style="margin-top:10px;">
+            <button class="btn" data-w14-mode="grid3" aria-pressed="true">Grid 3×3 (9)</button>
+            <button class="btn" data-w14-mode="grid5" aria-pressed="false">Grid 5×5 (25)</button>
+            <button class="btn" data-w14-mode="rand10" aria-pressed="false">Random (10)</button>
+            <button class="btn" data-w14-mode="rand20" aria-pressed="false">Random (20)</button>
+            <button class="btn" id="w14-resample" type="button">🎲 ახალი წერტილები</button>
+          </div>
+          <div class="viz-slider">
+            <label for="w14-cv">კროს-ვალიდაცია cv</label>
+            <input id="w14-cv" type="range" min="3" max="10" step="1" value="5">
+            <output id="w14-cvv">5</output>
+          </div>
+          <div class="viz-readout">
+            <span class="viz-chip">კომბინაცია<b id="w14-combos">9</b></span>
+            <span class="viz-chip">სულ fit() (+refit)<b id="w14-fits">46</b></span>
+            <span class="viz-chip">ნაპოვნი AUC<b id="w14-best">0.925</b></span>
+            <span class="viz-chip">პიკი ★<b>0.996</b></span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">სრული 3-ნაწილიანი ინტერაქციული სიმულატორისთვის გახსენით <a href="week_15/index.html" target="_blank" style="color:var(--accent-cyan); font-weight:600;">XIV კვირის სრული სიმულატორი (Heatmap, Pipeline &amp; 6 მოდელი) ↗</a>.</p>
+        </div>
+        <div class="viz-stage">
+          <canvas id="w14-canvas" width="440" height="440" aria-label="GridSearchCV vs RandomizedSearchCV 2D ROC-AUC რუკა"></canvas>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">ყვითელი <code>★</code> = ჭეშმარიტი ვიწრო პიკი (<code>AUC ≈ 0.996</code>); მწვანე წრე = ნაპოვნი საუკეთესო წერტილი.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Pipeline & Model Comparison -->
+    <div class="grid grid-2">
+      <div class="card card-rose">
+        <h3>მონაცემთა გაჟონვა vs Pipeline და <code>__</code> სინტაქსი <span class="badge badge-rose">Recipe 12.3</span></h3>
+        <ul class="details">
+          <li><strong>❌ არასწორი გზა (Data Leakage):</strong> ჯერ <code>scaler.fit_transform(X_train)</code>, მერე <code>GridSearchCV(model, ...)</code> — სკალერი უკვე „ხედავს“ ვალიდაციური ფოლდის საშუალოს და გადახრას!</li>
+          <li><strong>✅ სწორი გზა (<code>Pipeline</code>):</strong> <code>StandardScaler()</code> შეფუთულია <code>Pipeline</code>-ში — თითოეულ ფოლდზე სკალერი იწვრთნება მხოლოდ Train ფოლდებზე, ხოლო Val ფოლდს მხოლოდ <code>transform</code> უკეთდება.</li>
+          <li><strong><code>model__C</code> სინტაქსი:</strong> ორმაგი ქვედა ტირე ნიშნავს <code>&lt;ნაბიჯის_სახელი&gt;__&lt;პარამეტრი&gt;</code>. უბრალოდ <code>"C"</code>-ზე Python აგდებს <code>ValueError</code>-ს!</li>
+        </ul>
+      </div>
+
+      <div class="card card-emerald">
+        <h3>მოდელების შედარება ერთსა და იმავე CV-ზე <span class="badge badge-emerald">Recipe 12.4</span></h3>
+        <ul class="details">
+          <li><strong>სამართლიანი შეჯიბრი:</strong> ერთი <code>for</code> ციკლით ვადარებთ <code>kNN</code>, <code>LogisticRegression</code> და <code>SVC</code> Pipeline-ებს ზუსტად ერთ <code>cv=5</code> გაყოფაზე (<code>scoring="roc_auc"</code>).</li>
+          <li><strong>არჩევა მხოლოდ CV-ით:</strong> გამარჯვებულს ვირჩევთ <code>grid.best_score_</code>-ის მიხედვით; <code>X_test</code>-ზე ვამოწმებთ მხოლოდ ბოლოს (<code>grid.score(X_test, y_test)</code>).</li>
+          <li><strong>პრაქტიკული შენიშვნა:</strong> <code>SVC</code>-ზე <code>scoring="roc_auc"</code>-ისთვის <code>probability=True</code> საჭირო არ არის — ავტომატურად იყენებს <code>decision_function</code>-ს.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 4: 6 Models Summary Table -->
+    <div class="card card-cyan" style="margin-bottom: 24px;">
+      <h3>სემესტრის 6 მოდელის შემაჯამებელი რუკა <span class="badge badge-cyan">დასკვნითი გამოცდისთვის</span></h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>მოდელი</th>
+              <th>ამოცანა</th>
+              <th><code>StandardScaler</code>?</th>
+              <th>მთავარი ჰიპერპარამეტრები</th>
+              <th>როდის ვიყენებთ?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>kNN</code></strong></td>
+              <td>კლას. / რეგრ.</td>
+              <td><strong>კი</strong></td>
+              <td><code>n_neighbors (k)</code></td>
+              <td>მცირე მონაცემები, მარტივი საბაზისო შედარება მანძილის მიხედვით</td>
+            </tr>
+            <tr>
+              <td><strong><code>MLP (ReLU)</code></strong></td>
+              <td>კლას. / რეგრ.</td>
+              <td><strong>კი</strong></td>
+              <td><code>hidden_layer_sizes</code>, <code>learning_rate</code></td>
+              <td>რთული არაწრფივი საზღვრები (მაგ. XOR, წრეები), საკმარისი მონაცემებით</td>
+            </tr>
+            <tr>
+              <td><strong><code>SVM / SVC</code></strong></td>
+              <td>კლასიფიკაცია</td>
+              <td><strong>კი</strong></td>
+              <td><code>C</code>, <code>gamma</code>, <code>kernel</code></td>
+              <td>მკაფიო საზღვარი მაქსიმალური margin-ით, საშუალო ზომის ცხრილებზე</td>
+            </tr>
+            <tr>
+              <td><strong><code>Linear / Ridge / Lasso</code></strong></td>
+              <td>რეგრესია</td>
+              <td><strong>Ridge/Lasso: კი</strong></td>
+              <td><code>alpha</code> (<code>L2</code> გაყოფა, <code>L1</code> განულება)</td>
+              <td>უწყვეტი რიცხვის პროგნოზი; ინტერპრეტირებადი წონები და მულტიკოლინეარობის კონტროლი</td>
+            </tr>
+            <tr>
+              <td><strong><code>LogisticRegression</code></strong></td>
+              <td>კლასიფიკაცია</td>
+              <td><strong>კი</strong></td>
+              <td><code>C = 1/α</code>, <code>threshold</code></td>
+              <td>#1 baseline კლასიფიკაციაში, როცა გვჭირდება კალიბრირებული ალბათობა და ზღურბლის მართვა</td>
+            </tr>
+            <tr>
+              <td><strong><code>MultinomialNB</code></strong></td>
+              <td>ტექსტი (სპამი)</td>
+              <td><strong>არა! (<code>ValueError</code>)</strong></td>
+              <td><code>alpha</code> (Laplace <code>+1</code>)</td>
+              <td>ტექსტის კლასიფიკაცია (<code>CountVectorizer</code>) — სწრაფი baseline მცირე ბაზაზეც</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 00000: WEEK 13 (NAIVE BAYES CLASSIFIER)                  -->
+  <!-- ============================================================ -->
+  <div id="tab-week13" class="tab-content">
+
+    <!-- Section 1: Step 1 — Naive Bayes WITHOUT Laplace + Worked Example 1 -->
+    <div class="grid grid-2">
+      <div class="card card-cyan">
+        <h3>როგორ მუშაობს Naive Bayes? <span class="badge badge-cyan">ნაბიჯი 1 — ლაპლასის გარეშე</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">არ სწავლობს წონებს და არ იყენებს გრადიენტულ დაშვებას — უბრალოდ <strong>ითვლის სიტყვებს თითოეულ კლასში</strong>, ამრავლებს წილებს და ირჩევს უფრო დიდ ქულას!</p>
+        <div class="formula-box">
+          $$P(\text{სიტყვა} \mid \text{კლასი}) = \frac{\text{სიტყვის რაოდენობა კლასში}}{\text{კლასში ყველა სიტყვის ჯამი}}$$
+        </div>
+        <div class="formula-box">
+          $$\text{Score}(\text{კლასი}) = P(\text{კლასი}) \times P(\text{სიტყვა}_1 \mid \text{კლასი}) \times P(\text{სიტყვა}_2 \mid \text{კლასი}) \times \cdots$$
+        </div>
+        <ul class="details">
+          <li><strong>Prior $P(\text{კლასი})$:</strong> წაკითხვამდე კლასის წილი (მაგ. <code>10</code> წერილიდან <code>3</code> Spam = <code>3/10</code>, <code>7</code> Ham = <code>7/10</code>).</li>
+          <li><strong>რატომ „გულუბრყვილო“ (Naive)?</strong> ვუშვებთ, თითქოს სიტყვები ერთმანეთისგან დამოუკიდებელია (მაგ. „ნიუ“ და „იორკი“) — ამიტომ უბრალოდ ვამრავლებთ მათ წილებს.</li>
+          <li><strong>პროცენტში გადაყვანა:</strong> $P(\text{Spam}) = \frac{\text{Score(Spam)}}{\text{Score(Spam)} + \text{Score(Ham)}}$.</li>
+        </ul>
+      </div>
+
+      <div class="card card-emerald">
+        <h3>მაგალითი 1 — „მოიგე ფასდაკლება“ <span class="badge badge-emerald">გამოთვლა</span></h3>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:6px;"><code>10</code> წერილი: <code>3</code> Spam (<code>P(Spam) = 0.3</code>), <code>7</code> Ham (<code>P(Ham) = 0.7</code>), ლექსიკონში <code>V = 5</code> უნიკალური სიტყვა:</p>
+        <div class="table-container" style="margin: 4px 0 10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>სიტყვა</th>
+                <th>Spam</th>
+                <th>Ham</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>მოიგე</td><td>2</td><td>1</td></tr>
+              <tr><td>ფასდაკლება</td><td>2</td><td>2</td></tr>
+              <tr><td>შეხვედრა</td><td>0</td><td>5</td></tr>
+              <tr><td>ანგარიში</td><td>1</td><td>3</td></tr>
+              <tr><td>მილიონი</td><td>0</td><td>1</td></tr>
+              <tr style="font-weight:700;"><td>სულ სიტყვები (ჯამი)</td><td>5</td><td>12</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;">წილები: <code>მოიგე</code> → <code>2/5</code> (Spam), <code>1/12</code> (Ham); <code>ფასდაკლება</code> → <code>2/5</code> (Spam), <code>2/12</code> (Ham):</p>
+        <div class="formula-box" style="font-size:0.9rem; margin-top:6px;">
+          $$\text{Score(Spam)} = \frac{3}{10} \times \frac{2}{5} \times \frac{2}{5} = 0.3 \times 0.4 \times 0.4 = \mathbf{0.048}$$
+          $$\text{Score(Ham)} = \frac{7}{10} \times \frac{1}{12} \times \frac{2}{12} = \frac{1.4}{144} \approx \mathbf{0.00972}$$
+        </div>
+        <p style="font-size:0.86rem; color:var(--text-muted);"><code>0.048 &gt; 0.00972</code> → <strong>Spam!</strong> (პროცენტებში: $\frac{0.048}{0.048 + 0.00972} \approx \mathbf{83.2\%}$ Spam).</p>
+      </div>
+    </div>
+
+    <!-- Section 2: Step 2 — Zero-Frequency Bomb & Laplace Smoothing + Worked Example 2 -->
+    <div class="grid grid-2">
+      <div class="card card-rose">
+        <h3>პრობლემა და გამოსავალი — Laplace Smoothing <span class="badge badge-rose">ნაბიჯი 2 — alpha = 1</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">თუ ახალ წერილში მოვიდა თუნდაც <strong>1 სიტყვა</strong>, რომელიც კლასში <code>0</code>-ჯერ შეგვხვდა (<code>0/5</code>), მთელი ნამრავლი <strong>მყისიერად ნულდება</strong>!</p>
+        <div class="formula-box">
+          $$P_{\text{Laplace}}(\text{სიტყვა} \mid \text{კლასი}) = \frac{\text{სიტყვის რაოდენობა კლასში} + 1}{\text{კლასში ყველა სიტყვის ჯამი} + V}$$
+        </div>
+        <ul class="details">
+          <li><strong>წესი:</strong> ყველა სიტყვას მრიცხველში ვუმატებთ <strong><code>+1</code>-ს</strong>, მნიშვნელში კი — ლექსიკონის უნიკალური სიტყვების რაოდენობას <strong><code>+V</code></strong> (ჩვენს ცხრილში <code>V = 5</code>, ანუ Spam-ში <code>5 + 5 = 10</code>, Ham-ში <code>12 + 5 = 17</code>).</li>
+          <li><strong><code>scikit-learn</code>-ში:</strong> <code>MultinomialNB(alpha=1.0)</code> — Laplace (<code>+1</code>) ნაგულისხმევად უკვე ჩართულია!</li>
+        </ul>
+      </div>
+
+      <div class="card card-amber">
+        <h3>მაგალითი 2 — „მოიგე ფასდაკლება მილიონი“ <span class="badge badge-amber">ბომბი vs Laplace</span></h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;"><strong>❌ ლაპლასის გარეშე (<code>alpha = 0</code>):</strong> „მილიონი“ Spam-ში <code>0</code>-ჯერაა (<code>0/5</code>):</p>
+        <div class="formula-box" style="font-size:0.88rem; margin-top:4px;">
+          $$\text{Score(Spam)} = \frac{3}{10} \times \frac{2}{5} \times \frac{2}{5} \times \mathbf{\frac{0}{5}} = \mathbf{0}$$
+          $$\text{Score(Ham)} = \frac{7}{10} \times \frac{1}{12} \times \frac{2}{12} \times \frac{1}{12} \approx \mathbf{0.00081}$$
+        </div>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">ერთმა ნულმა გაანულა <code>Score(Spam)</code> → შეცდომით აცხადებს <strong>Ham</strong>-ს!</p>
+
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;"><strong>✅ ლაპლასით (<code>alpha = 1</code>, <code>V = 5</code> → Spam: <code>5+5 = 10</code>, Ham: <code>12+5 = 17</code>):</strong></p>
+        <div class="formula-box" style="font-size:0.86rem; margin-top:4px;">
+          $$\text{Score(Spam)} = 0.3 \times \frac{2+1}{5+5} \times \frac{2+1}{5+5} \times \frac{0+1}{5+5} = 0.3 \times \frac{3}{10} \times \frac{3}{10} \times \frac{1}{10} = \mathbf{0.0027}$$
+          $$\text{Score(Ham)} = 0.7 \times \frac{1+1}{12+5} \times \frac{2+1}{12+5} \times \frac{1+1}{12+5} = 0.7 \times \frac{2}{17} \times \frac{3}{17} \times \frac{2}{17} \approx \mathbf{0.00171}$$
+        </div>
+        <p style="font-size:0.86rem; color:var(--text-muted);"><code>0.0027 &gt; 0.00171</code> → <strong><code>Spam</code>-მა ისევ გაიმარჯვა!</strong></p>
+      </div>
+    </div>
+
+    <!-- Section 3: Interactive Week 13 Visualizer -->
+    <div class="card card-indigo" style="margin-bottom: 24px;">
+      <h3>ინტერაქციული ვიზუალიზაცია: სპამ-ფილტრი და ნულოვანი სიხშირის ბომბი <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
+      <div class="grid" style="margin-bottom: 0; align-items: start;">
+        <div style="min-width:0;">
+          <p style="font-size:0.88rem; color:var(--text-muted);">აირჩიეთ წერილის სიტყვები და შეადარეთ <code>alpha = 0</code> (ბომბი!) vs <code>alpha = 1</code> (Laplace <code>+1</code>):</p>
+          <div class="viz-controls" style="margin-top:10px;">
+            <button class="btn" data-w13-preset="p1" aria-pressed="false">📩 „მოიგე ფასდაკლება“</button>
+            <button class="btn" data-w13-preset="p2" aria-pressed="true">💣 + „მილიონი“ (ბომბი!)</button>
+            <button class="btn" data-w13-preset="p3" aria-pressed="false">📅 „შეხვედრა ანგარიში“</button>
+          </div>
+          <div class="viz-controls">
+            <button class="btn" data-w13-word="მოიგე" aria-pressed="true">მოიგე</button>
+            <button class="btn" data-w13-word="ფასდაკლება" aria-pressed="true">ფასდაკლება</button>
+            <button class="btn" data-w13-word="შეხვედრა" aria-pressed="false">შეხვედრა</button>
+            <button class="btn" data-w13-word="ანგარიში" aria-pressed="false">ანგარიში</button>
+            <button class="btn" data-w13-word="მილიონი" aria-pressed="true">მილიონი</button>
+          </div>
+          <div class="viz-controls">
+            <button class="btn" data-w13-alpha="0" aria-pressed="true">❌ alpha = 0 (Smoothing გარეშე)</button>
+            <button class="btn" data-w13-alpha="1" aria-pressed="false">✅ alpha = 1 (Laplace +1)</button>
+          </div>
+          <div class="viz-readout">
+            <span class="viz-chip">Score(Spam)<b id="w13-ss">0</b></span>
+            <span class="viz-chip">Score(Ham)<b id="w13-sh">0.00081</b></span>
+            <span class="viz-chip">P(Spam)<b id="w13-ps">0.0%</b></span>
+            <span class="viz-chip">ვერდიქტი<b id="w13-verdict">Ham</b></span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">სრული ინტერაქციული სპამ-ფილტრისთვის გახსენით <a href="week_13/index.html" target="_blank" style="color:var(--accent-cyan); font-weight:600;">XIII კვირის სრული სპამ-ფილტრის სიმულატორი ↗</a>.</p>
+        </div>
+        <div class="viz-stage">
+          <canvas id="w13-canvas" width="480" height="300" style="aspect-ratio: 16 / 10;" aria-label="Naive Bayes სპამისა და ჩვეულებრივი წერილის ალბათობების შედარება"></canvas>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">წითელი ზოლი = <code>P(Spam)</code>; მწვანე ზოლი = <code>P(Ham)</code>. სცადეთ <code>alpha = 1</code> „მილიონის“ ჩართვისას!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4: Practical Rules & Comparison -->
+    <div class="card card-amber" style="margin-bottom: 24px;">
+      <h3>პრაქტიკული წესები &amp; შედარება LogisticRegression-თან</h3>
+      <ul class="details">
+        <li><strong>Python წყვილი:</strong> <code>CountVectorizer()</code> (ტექსტი → სიტყვების რაოდენობები) + <code>MultinomialNB(alpha=1.0)</code>.</li>
+        <li><strong><code>StandardScaler</code> აკრძალულია!</strong> ქმნის უარყოფით რიცხვებს → <strong><code>ValueError</code></strong> (<code>MultinomialNB</code> მხოლოდ არაუარყოფით სიხშირეებზე მუშაობს).</li>
+        <li><strong>სწრაფი baseline:</strong> გაწვრთნა უბრალოდ დათვლაა (გრადიენტული დაშვების გარეშე), მცირე ტექსტურ ბაზაზეც კარგად მუშაობს.</li>
+        <li><strong>XII კვირის <code>LogisticRegression</code>-თან შედარება:</strong> Naive Bayes ხშირად ზედმეტად თავდაჯერებულ ალბათობებს (<code>0.000</code> / <code>1.000</code>) აბრუნებს; <code>LogisticRegression</code> უკეთ დაკალიბრებულ ალბათობებს იძლევა.</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB 0000: WEEK 12 (LOGISTIC REGRESSION & CROSS-ENTROPY)      -->
+  <!-- ============================================================ -->
+  <div id="tab-week12" class="tab-content">
+
+    <!-- Section 1: Sigmoid & Cross-Entropy -->
+    <div class="grid grid-2">
+      <div class="card card-cyan">
+        <h3>სიგმოიდი (Sigmoid) და ალბათობა <span class="badge badge-cyan">Recipe 16.1</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">ჩვეულებრივი რეგრესია კლასიფიკაციაში იძლევა აზრდაკარგულ რიცხვებს (<code>1.4</code>, <code>-0.2</code>) და ტყდება Outlier-ებზე. ამიტომ წრფივ ჯამს $z = \mathbf{w}\cdot\mathbf{x} + b$ ვატარებთ <strong>სიგმოიდში</strong> („რბილი step“, V კვირა):</p>
+        <div class="formula-box">
+          $$p = \sigma(z) = \frac{1}{1 + e^{-z}} \in (0, 1)$$
+        </div>
+        <ul class="details">
+          <li><strong>3 საყრდენი რიცხვი:</strong> $z = 0 \implies \mathbf{0.50}$; $z = +2 \implies \mathbf{0.88}$; $z = -2 \implies \mathbf{0.12}$ — გამომავალი უკვე იკითხება ალბათობად $P(y=1\mid\mathbf{x})$!</li>
+          <li><strong>გაჯერება კიდეებზე (Saturation):</strong> $z = +5 \implies 0.9933$, $z = +10 \implies 0.99995$ — მრუდი ბრტყელდება $1$-თან და დიდი Outlier-ი (<code>x = 20</code>) საზღვარს ვეღარ აყირავებს.</li>
+          <li><strong>ხიდი XI კვირასთან (Recipe 16.3):</strong> <code>LogisticRegression(C=1.0)</code> იყენებს $L_2$ რეგულარიზაციას ($C = 1/\alpha$), ამიტომ წინ <strong>აუცილებელია <code>StandardScaler()</code></strong>.</li>
+        </ul>
+      </div>
+
+      <div class="card card-rose">
+        <h3>ჯვარედინი ენტროპია (Cross-Entropy / Log Loss) <span class="badge badge-rose">Loss ფუნქცია</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">სიგმოიდზე <code>MSE</code> ვერ გამოდგება (აჩენს ლოკალურ მინიმუმებს და იჭედება კიდეებზე). ვიყენებთ <strong>ორობით ჯვარედინ ენტროპიას</strong>:</p>
+        <div class="formula-box">
+          $$L(y, p) = -\Big[y\ln(p) + (1 - y)\ln(1 - p)\Big]$$
+        </div>
+        <ul class="details">
+          <li><strong>თავდაჯერებული შეცდომის სასჯელი ($y=1 \implies L = -\ln p$):</strong> $p=0.99 \implies \mathbf{0.01}$ (თითქმის <code>0</code>), $p=0.50 \implies \mathbf{0.69}$, ხოლო $p=0.01 \implies \mathbf{4.61}$ (როცა <code>MSE</code> მხოლოდ $0.98$-ია; $p\to 0 \implies +\infty$)!</li>
+          <li><strong>ამოზნექილი თასი &amp; სუფთა GD:</strong> ქმნის 1 გლობალურ ფსკერს, წარმოებული კი სიგმოიდის გაჯერებას კვეცს და გვაძლევს მარტივ ბიძგს: $(p - y) \cdot x_j$.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Section 2: Interactive Week 12 Visualizer -->
+    <div class="card card-indigo" style="margin-bottom: 24px;">
+      <h3>ინტერაქციული ვიზუალიზაცია: ზღურბლი (Threshold) და ROC მრუდი <span class="badge badge-cyan">ცოცხალი სიმულაცია</span></h3>
+      <div class="grid" style="margin-bottom: 0; align-items: start;">
+        <div style="min-width:0;">
+          <p style="font-size:0.88rem; color:var(--text-muted);">გადაწიეთ <strong>ზღურბლი (Threshold)</strong> <code>0.20</code>-დან <code>0.80</code>-მდე და ნახეთ, როგორ იცვლება გაშვებული ავადმყოფები (<code>FN</code>) და <code>Recall</code>:</p>
+          <div class="viz-controls" style="margin-top:10px;">
+            <button class="btn" data-w12-th="0.20" aria-pressed="false">🩺 ონკოლოგია (0.20)</button>
+            <button class="btn" data-w12-th="0.50" aria-pressed="true">⚖️ სტანდარტი (0.50)</button>
+            <button class="btn" data-w12-th="0.80" aria-pressed="false">✉️ სპამი (0.80)</button>
+          </div>
+          <div class="viz-slider">
+            <label for="w12-t">ზღურბლი t</label>
+            <input id="w12-t" type="range" min="0.05" max="0.95" step="0.01" value="0.50">
+            <output id="w12-tv">0.50</output>
+          </div>
+          <div class="viz-readout">
+            <span class="viz-chip">გაშვებული FN<b id="w12-fn">3</b></span>
+            <span class="viz-chip">ცრუ განგაში FP<b id="w12-fp">2</b></span>
+            <span class="viz-chip">Recall<b id="w12-rec">66.7%</b></span>
+            <span class="viz-chip">Precision<b id="w12-prec">75.0%</b></span>
+          </div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:8px;">სრული 3-ნაწილიანი სიმულატორისთვის (სიგმოიდი + Outlier, ენტროპია vs MSE და ROC-AUC) გახსენით <a href="week_12/index.html" target="_blank" style="color:var(--accent-cyan); font-weight:600;">XII კვირის ინტერაქციული სიმულატორი ↗</a>.</p>
+        </div>
+        <div class="viz-stage">
+          <canvas id="w12-canvas" width="480" height="300" aria-label="ზღურბლის გავლენა ავადმყოფების და ჯანმრთელების დაყოფაზე"></canvas>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">ყვითელი ვერტიკალური ხაზი = ზღურბლი <code>t</code>. რაც მარცხნივ ვწევთ, მით ნაკლები ავადმყოფი (წითელი წერტილი) გვეპარება!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: 5 Patients Threshold Table & Fence-Building -->
+    <div class="grid grid-2">
+      <div class="card card-emerald">
+        <h3>ზღურბლი და ROC / AUC 5 პაციენტზე <span class="badge badge-emerald">Recipe 11.5</span></h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">პაციენტების ალბათობებია <code>[0.10(0), 0.30(1), 0.55(0), 0.80(1), 0.95(1)]</code>:</p>
+        <ul class="details">
+          <li><strong><code>t = 0.50</code> (ნაგულისხმევი):</strong> P2 (<code>0.30</code>) გამოგვეპარა $\implies \text{FN}=1$, $\text{Recall}=2/3$.</li>
+          <li><strong><code>t = 0.25</code> (ონკოლოგია):</strong> P2 უკვე დაჭერილია $\implies \mathbf{\text{FN}=0,\; \text{Recall}=100\%}$!</li>
+          <li><strong><code>t = 0.70</code> (მკაცრი ფილტრი):</strong> ცრუ განგაში ქრება $\implies \mathbf{\text{FP}=0,\; \text{Precision}=100\%}$.</li>
+          <li><strong>ROC &amp; AUC:</strong> ყოველთვის ითვლება ალბათობაზე <code>predict_proba(X_test)[:, 1]</code> (არა <code>0/1</code> კლასზე!).</li>
+        </ul>
+      </div>
+
+      <div class="card card-amber">
+        <h3>საზღვრების გავლება: სად დგას LogisticRegression?</h3>
+        <ul class="details">
+          <li><strong><code>LinearRegression</code> (IX):</strong> პროგნოზირებს უწყვეტ რიცხვს (<code>MSE</code>), არ გამოდგება <code>0/1</code>-ზე.</li>
+          <li><strong><code>Perceptron</code> (V):</strong> აძლევს მხოლოდ მკაცრ <code>0/1</code>-ს (Step), ალბათობის გარეშე.</li>
+          <li><strong><code>SVM</code> (VII):</strong> პოულობს ყველაზე განიერ ქუჩას, არ აქვს ბუნებრივი ალბათობა.</li>
+          <li><strong><code>LogisticRegression</code> (XII):</strong> იძლევა ზუსტ <strong>ალბათობას $(0, 1)$</strong> (<code>predict_proba</code>) — #1 საბაზისო კლასიფიკატორი ზღურბლის სამართავად!</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================ -->
   <!-- TAB 000: WEEK 11 (REGULARIZATION: RIDGE & LASSO)             -->
   <!-- ============================================================ -->
-  <div id="tab-week11" class="tab-content active">
+  <div id="tab-week11" class="tab-content">
 
     <!-- Section 1: Ridge vs Lasso Theory -->
     <div class="grid grid-2">
@@ -2145,6 +2524,48 @@
               <td><code>Pipeline([("sc", StandardScaler()), ("l", Lasso(alpha=0.1))])</code></td>
               <td>ზედმეტ და ხმაურიან სვეტებს სვამს ზუსტად $0$-ზე!</td>
             </tr>
+            <tr>
+              <td><strong>სიგმოიდი — ლოგ. რეგრესია (XII)</strong></td>
+              <td>$$p = \sigma(z) = \frac{1}{1 + e^{-z}},\quad z=\mathbf{w}\cdot\mathbf{x}+b$$</td>
+              <td><code>pipe.predict_proba(X_test)[:, 1]</code></td>
+              <td>აბრუნებს ალბათობას $(0, 1)$; კიდეებზე იჯერება; $C=1/\alpha$</td>
+            </tr>
+            <tr>
+              <td><strong>ჯვარედინი ენტროპია (XII)</strong></td>
+              <td>$$L(y, p) = -\big[y\ln p + (1-y)\ln(1-p)\big]$$</td>
+              <td><code>log_loss(y_test, y_proba)</code></td>
+              <td>მკაცრად სჯის თავდაჯერებულ შეცდომას ($p=0.01 \implies 4.61$)</td>
+            </tr>
+            <tr>
+              <td><strong>ზღურბლი &amp; ROC-AUC (XII)</strong></td>
+              <td>$$\hat{y} = (p \ge t)$$</td>
+              <td><code>roc_curve(y_test, y_proba)</code></td>
+              <td>$t\downarrow \implies \text{FN}\downarrow, \text{Recall}\uparrow$ (ყოველთვის ალბათობაზე!)</td>
+            </tr>
+            <tr>
+              <td><strong>ბაიესის კლასიფიკატორი — Score (XIII)</strong></td>
+              <td>$$\text{Score}(c) = P(c) \cdot P(w_1 \mid c) \cdot P(w_2 \mid c) \cdots$$</td>
+              <td><code>MultinomialNB(alpha=1.0)</code></td>
+              <td>ირჩევს უფრო დიდ Score-ს; <code>StandardScaler</code> აკრძალულია!</td>
+            </tr>
+            <tr>
+              <td><strong>Laplace Smoothing (XIII)</strong></td>
+              <td>$$P(w \mid c) = \frac{\text{count}(w, c) + \alpha}{\text{Total}_c + \alpha \cdot V}$$</td>
+              <td><code>MultinomialNB(alpha=1.0)</code></td>
+              <td>$\text{Total}_c$ = კლასში ყველა სიტყვის ჯამი; $\alpha=1$ აქრობს ნულოვან ბომბს</td>
+            </tr>
+            <tr>
+              <td><strong>GridSearchCV გაშვებები (XIV)</strong></td>
+              <td>$$\text{fits} = (\text{კომბ.}) \times k_{\text{fold}} + 1_{\text{refit}}$$</td>
+              <td><code>GridSearchCV(pipe, grid, cv=5)</code></td>
+              <td>$3 \times 3 \times 5 + 1 = 46$; <code>X_test</code> იხსნება მხოლოდ ბოლოს!</td>
+            </tr>
+            <tr>
+              <td><strong>RandomizedSearchCV გაშვებები (XIV)</strong></td>
+              <td>$$\text{fits} = n_{\text{iter}} \times k_{\text{fold}} + 1_{\text{refit}}$$</td>
+              <td><code>RandomizedSearchCV(pipe, dist, n_iter=20)</code></td>
+              <td>ბადის აფეთქებისას ($5^5\times 5 = 15{,}625$) ბევრად სწრაფია</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -2156,6 +2577,65 @@
   <!-- ============================================================ -->
   <div id="tab-code" class="tab-content">
     <div class="grid grid-2">
+      <!-- Week 14: Pipeline, GridSearchCV & Model Comparison -->
+      <div class="card card-cyan">
+        <h3>XIV კვირა: Pipeline, GridSearchCV &amp; მოდელების შედარება</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Cookbook Recipes 12.1–12.4 — გაჟონვის გარეშე შერჩევა და <code>__</code> სინტაქსი:</p>
+        <div class="code-block" style="color:#e2e8f0; line-height:1.5;">
+<span style="color:#f472b6;">from</span> sklearn.pipeline <span style="color:#f472b6;">import</span> Pipeline<br>
+<span style="color:#f472b6;">from</span> sklearn.preprocessing <span style="color:#f472b6;">import</span> StandardScaler<br>
+<span style="color:#f472b6;">from</span> sklearn.linear_model <span style="color:#f472b6;">import</span> LogisticRegression<br>
+<span style="color:#f472b6;">from</span> sklearn.model_selection <span style="color:#f472b6;">import</span> GridSearchCV, RandomizedSearchCV<br><br>
+<span style="color:#64748b;"># 1. Pipeline + ორმაგი ქვედა ტირე (ნაბიჯი__პარამეტრი)</span><br>
+pipe = Pipeline([(<span style="color:#a78bfa;">"scaler"</span>, StandardScaler()), (<span style="color:#a78bfa;">"model"</span>, LogisticRegression(max_iter=<span style="color:#38bdf8;">1000</span>))])<br>
+param_grid = {<span style="color:#a78bfa;">"model__C"</span>: [<span style="color:#38bdf8;">0.01</span>, <span style="color:#38bdf8;">0.1</span>, <span style="color:#38bdf8;">1.0</span>, <span style="color:#38bdf8;">10.0</span>]}<br>
+grid = GridSearchCV(pipe, param_grid, cv=<span style="color:#38bdf8;">5</span>, scoring=<span style="color:#a78bfa;">"roc_auc"</span>)<br>
+grid.fit(X_train, y_train)<br>
+print(grid.best_params_, grid.best_score_)<br>
+test_auc = grid.score(X_test, y_test)  <span style="color:#64748b;"># X_test მხოლოდ ბოლოს!</span><br><br>
+<span style="color:#64748b;"># 2. დიდ ბადეზე: RandomizedSearchCV</span><br>
+rand = RandomizedSearchCV(pipe, param_dist, n_iter=<span style="color:#38bdf8;">10</span>, cv=<span style="color:#38bdf8;">5</span>, scoring=<span style="color:#a78bfa;">"roc_auc"</span>, random_state=<span style="color:#38bdf8;">42</span>)
+        </div>
+      </div>
+
+      <!-- Week 13: Naive Bayes Spam Filter -->
+      <div class="card card-indigo">
+        <h3>XIII კვირა: Naive Bayes სპამ-ფილტრი (CountVectorizer + MultinomialNB)</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">ტექსტის კლასიფიკაცია Laplace Smoothing-ით (<code>alpha=1.0</code>):</p>
+        <div class="code-block" style="color:#e2e8f0; line-height:1.5;">
+<span style="color:#f472b6;">from</span> sklearn.pipeline <span style="color:#f472b6;">import</span> Pipeline<br>
+<span style="color:#f472b6;">from</span> sklearn.feature_extraction.text <span style="color:#f472b6;">import</span> CountVectorizer<br>
+<span style="color:#f472b6;">from</span> sklearn.naive_bayes <span style="color:#f472b6;">import</span> MultinomialNB<br><br>
+<span style="color:#64748b;"># StandardScaler არ დაამატოთ -&gt; ValueError!</span><br>
+nb_pipe = Pipeline([<br>
+&nbsp;&nbsp;(<span style="color:#a78bfa;">"vec"</span>, CountVectorizer()),<br>
+&nbsp;&nbsp;(<span style="color:#a78bfa;">"nb"</span>, MultinomialNB(alpha=<span style="color:#38bdf8;">1.0</span>))  <span style="color:#64748b;"># Laplace +1</span><br>
+])<br>
+nb_pipe.fit(texts_train, y_train)<br>
+preds = nb_pipe.predict([<span style="color:#a78bfa;">"მოიგე ფასდაკლება მილიონი"</span>])<br>
+probas = nb_pipe.predict_proba([<span style="color:#a78bfa;">"მოიგე ფასდაკლება მილიონი"</span>])
+        </div>
+      </div>
+
+      <!-- Week 12: LogisticRegression, Threshold & ROC/AUC -->
+      <div class="card card-emerald">
+        <h3>XII კვირა: LogisticRegression, ზღურბლი &amp; ROC/AUC</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted);">Cookbook Recipes 4.2, 11.4, 11.5, 16.1, 16.3 — ალბათობა $(0,1)$, ზღურბლი და AUC:</p>
+        <div class="code-block" style="color:#e2e8f0; line-height:1.5;">
+<span style="color:#f472b6;">from</span> sklearn.pipeline <span style="color:#f472b6;">import</span> Pipeline<br>
+<span style="color:#f472b6;">from</span> sklearn.preprocessing <span style="color:#f472b6;">import</span> StandardScaler<br>
+<span style="color:#f472b6;">from</span> sklearn.linear_model <span style="color:#f472b6;">import</span> LogisticRegression<br>
+<span style="color:#f472b6;">from</span> sklearn.metrics <span style="color:#f472b6;">import</span> recall_score, roc_curve, roc_auc_score<br><br>
+<span style="color:#64748b;"># 1. სკალირება + L2 რეგულარიზაცია (C = 1/alpha)</span><br>
+pipe = Pipeline([(<span style="color:#a78bfa;">"scaler"</span>, StandardScaler()), (<span style="color:#a78bfa;">"clf"</span>, LogisticRegression(C=<span style="color:#38bdf8;">1.0</span>, max_iter=<span style="color:#38bdf8;">1000</span>))])<br>
+pipe.fit(X_train, y_train)<br><br>
+<span style="color:#64748b;"># 2. მე-1 სვეტი = კლასი 1-ის ალბათობა</span><br>
+y_proba = pipe.predict_proba(X_test)[:, <span style="color:#38bdf8;">1</span>]<br>
+y_hat_low = (y_proba &gt;= <span style="color:#38bdf8;">0.2</span>).astype(int)  <span style="color:#64748b;"># დაბალი ზღურბლი -&gt; ნაკლები FN</span><br>
+fpr, tpr, _ = roc_curve(y_test, y_proba)<br>
+auc = roc_auc_score(y_test, y_proba)
+        </div>
+      </div>
       <!-- Week 11: Ridge, Lasso & GridSearchCV -->
       <div class="card card-cyan">
         <h3>XI კვირა: Ridge ($L_2$), Lasso ($L_1$) &amp; GridSearchCV</h3>
@@ -3081,6 +3561,435 @@ print(<span style="color:#a78bfa;">f"PCA({n_95}D) CV: {scores.mean():.4f}"</span
     sl.value = mode === 'ridge' ? '10.0' : '2.0';
     draw();
   }));
+  draw();
+  new ResizeObserver(draw).observe(cv);
+})();
+</script>
+
+<!-- Week 12 visualization: Threshold impact on Benign vs Malignant dots -->
+<script>
+(() => {
+  const cv = document.getElementById('w12-canvas');
+  if (!cv) return;
+  const sl = document.getElementById('w12-t');
+  const outT = document.getElementById('w12-tv');
+  const outFn = document.getElementById('w12-fn');
+  const outFp = document.getElementById('w12-fp');
+  const outRec = document.getElementById('w12-rec');
+  const outPrec = document.getElementById('w12-prec');
+  const thBtns = document.querySelectorAll('[data-w12-th]');
+
+  const PATS = [
+    {p:0.06,y:0},{p:0.12,y:0},{p:0.16,y:0},{p:0.24,y:1},{p:0.28,y:0},{p:0.35,y:1},{p:0.42,y:0},{p:0.48,y:1},
+    {p:0.56,y:0},{p:0.62,y:1},{p:0.68,y:1},{p:0.74,y:0},{p:0.83,y:1},{p:0.89,y:1},{p:0.93,y:1},{p:0.97,y:1}
+  ];
+  const COLORS = { bg: '#141720', grid: '#242938', sick: '#fb7185', ben: '#34d399', th: '#fbbf24', text: '#f8fafc', muted: '#94a3b8' };
+
+  function draw() {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = Math.round(rect.width), ch = Math.round(cw * 0.62);
+    cv.width = cw * dpr; cv.height = ch * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const th = +sl.value;
+    outT.textContent = th.toFixed(2);
+    let tp = 0, fp = 0, fn = 0, tn = 0;
+    for (const d of PATS) {
+      const yh = d.p >= th ? 1 : 0;
+      if (yh === 1 && d.y === 1) tp++;
+      else if (yh === 1 && d.y === 0) fp++;
+      else if (yh === 0 && d.y === 1) fn++;
+      else tn++;
+    }
+    const rec = tp / Math.max(tp + fn, 1);
+    const prec = (tp + fp) > 0 ? tp / (tp + fp) : 1.0;
+    outFn.textContent = fn;
+    outFp.textContent = fp;
+    outRec.textContent = (rec * 100).toFixed(1) + '%';
+    outPrec.textContent = (prec * 100).toFixed(1) + '%';
+
+    const padL = 28, padR = 18, padT = 32, padB = 30;
+    const X = p => padL + p * (cw - padL - padR);
+    const ySick = ch * 0.36, yBen = ch * 0.68;
+
+    ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = 'rgba(52, 211, 153, 0.09)'; ctx.fillRect(padL, padT, X(th) - padL, ch - padT - padB);
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.09)'; ctx.fillRect(X(th), padT, cw - padR - X(th), ch - padT - padB);
+
+    ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1;
+    [ySick, yBen].forEach(yy => { ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(cw - padR, yy); ctx.stroke(); });
+
+    ctx.strokeStyle = COLORS.th; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(X(th), padT); ctx.lineTo(X(th), ch - padB); ctx.stroke();
+
+    for (const d of PATS) {
+      const yy = d.y === 1 ? ySick : yBen;
+      const ok = (d.p >= th ? 1 : 0) === d.y;
+      ctx.beginPath(); ctx.arc(X(d.p), yy, 6.2, 0, 2 * Math.PI);
+      ctx.fillStyle = d.y === 1 ? COLORS.sick : COLORS.ben;
+      ctx.fill();
+      if (!ok) { ctx.strokeStyle = COLORS.th; ctx.lineWidth = 2.4; ctx.stroke(); }
+    }
+
+    ctx.fillStyle = COLORS.text; ctx.font = 'bold 11.5px sans-serif';
+    ctx.fillText('წითელი = ავთვისებიანი (1) | მწვანე = ჯანმრთელი (0)', padL, 18);
+    ctx.fillStyle = COLORS.muted; ctx.font = '11px monospace';
+    ctx.fillText('პროგნოზი 0', padL + 4, padT + 14);
+    ctx.fillText('პროგნოზი 1', cw - padR - 66, padT + 14);
+    [0, 0.25, 0.5, 0.75, 1.0].forEach(g => ctx.fillText(g.toFixed(2), X(g) - 12, ch - 9));
+  }
+
+  sl.addEventListener('input', () => {
+    thBtns.forEach(o => o.setAttribute('aria-pressed', 'false'));
+    draw();
+  });
+  thBtns.forEach(btn => btn.addEventListener('click', () => {
+    thBtns.forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+    sl.value = btn.dataset.w12Th;
+    draw();
+  }));
+  draw();
+  new ResizeObserver(draw).observe(cv);
+})();
+</script>
+
+<!-- Week 13 visualization: Naive Bayes Spam Filter & Zero-Frequency Bomb -->
+<script>
+(() => {
+  const cv = document.getElementById('w13-canvas');
+  if (!cv) return;
+  const presetBtns = document.querySelectorAll('[data-w13-preset]');
+  const wordBtns = document.querySelectorAll('[data-w13-word]');
+  const alphaBtns = document.querySelectorAll('[data-w13-alpha]');
+  const outSs = document.getElementById('w13-ss');
+  const outSh = document.getElementById('w13-sh');
+  const outPs = document.getElementById('w13-ps');
+  const outVerdict = document.getElementById('w13-verdict');
+
+  const SPAM_DOCS = 3, HAM_DOCS = 7, SPAM_TOTAL = 5, HAM_TOTAL = 12, V = 5;
+  const COUNTS = {
+    'მოიგე': [2, 1],
+    'ფასდაკლება': [2, 2],
+    'შეხვედრა': [0, 5],
+    'ანგარიში': [1, 3],
+    'მილიონი': [0, 1]
+  };
+  const PRESETS = {
+    p1: ['მოიგე', 'ფასდაკლება'],
+    p2: ['მოიგე', 'ფასდაკლება', 'მილიონი'],
+    p3: ['შეხვედრა', 'ანგარიში']
+  };
+  const selected = new Set(PRESETS.p2);
+  let alpha = 0;
+
+  const COLORS = { bg: '#0b1220', grid: '#1e293b', spam: '#fb7185', ham: '#34d399', warn: '#fbbf24', text: '#f8fafc', muted: '#94a3b8' };
+
+  function fmtScore(v) {
+    if (v === 0) return '0';
+    if (v < 0.0001) return v.toExponential(2);
+    return Number(v.toFixed(5)).toString();
+  }
+
+  function syncButtons() {
+    wordBtns.forEach(b => b.setAttribute('aria-pressed', String(selected.has(b.dataset.w13Word))));
+    alphaBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.w13Alpha) === alpha)));
+  }
+
+  function draw() {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.round(rect.width), ch = Math.round(cw * 0.625);
+    cv.width = cw * dpr; cv.height = ch * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const words = Array.from(selected);
+    let sScore = SPAM_DOCS / (SPAM_DOCS + HAM_DOCS);
+    let hScore = HAM_DOCS / (SPAM_DOCS + HAM_DOCS);
+    const sTerms = [`${SPAM_DOCS}/10`];
+    const hTerms = [`${HAM_DOCS}/10`];
+    let hitZeroSpam = false;
+
+    for (const w of words) {
+      const [cs, chm] = COUNTS[w];
+      const sDen = SPAM_TOTAL + alpha * V;
+      const hDen = HAM_TOTAL + alpha * V;
+      const sNum = cs + alpha;
+      const hNum = chm + alpha;
+      if (sNum === 0) hitZeroSpam = true;
+      sScore *= sNum / sDen;
+      hScore *= hNum / hDen;
+      sTerms.push(`${sNum}/${sDen}`);
+      hTerms.push(`${hNum}/${hDen}`);
+    }
+
+    const total = sScore + hScore;
+    const pSpam = total > 0 ? sScore / total : 0.5;
+    const pHam = total > 0 ? hScore / total : 0.5;
+
+    outSs.textContent = fmtScore(sScore);
+    outSh.textContent = fmtScore(hScore);
+    outPs.textContent = total > 0 ? (pSpam * 100).toFixed(1) + '%' : '—';
+    outVerdict.textContent = total === 0 ? 'გაურკვეველი' : (sScore >= hScore ? 'Spam' : 'Ham');
+    outVerdict.style.color = total === 0 ? COLORS.warn : (sScore >= hScore ? COLORS.spam : COLORS.ham);
+
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const padX = 24, barMaxW = cw - 2 * padX;
+    ctx.fillStyle = COLORS.text;
+    ctx.font = 'bold 13px sans-serif';
+    const headline = words.length ? `წერილი: „${words.join(' ')}“` : 'აირჩიეთ მინიმუმ 1 სიტყვა';
+    ctx.fillText(headline, padX, 26);
+
+    ctx.fillStyle = alpha === 0 && hitZeroSpam ? COLORS.warn : COLORS.muted;
+    ctx.font = '11.5px monospace';
+    const sub = alpha === 0 && hitZeroSpam ? '⚠ 0-ით გამრავლება: Spam Score განულდა!' : `alpha = ${alpha} (Laplace ${alpha ? '+1, V=5' : 'გამორთულია'})`;
+    ctx.fillText(sub, padX, 46);
+
+    // Bars
+    const rows = [
+      { label: 'P(Spam)', p: pSpam, col: COLORS.spam, y: 74, expr: sTerms.join(' × ') },
+      { label: 'P(Ham)', p: pHam, col: COLORS.ham, y: 158, expr: hTerms.join(' × ') }
+    ];
+    for (const r of rows) {
+      ctx.fillStyle = COLORS.text;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`${r.label}: ${total > 0 ? (r.p * 100).toFixed(1) + '%' : '—'}`, padX, r.y);
+
+      ctx.fillStyle = COLORS.grid;
+      ctx.fillRect(padX, r.y + 10, barMaxW, 24);
+
+      ctx.fillStyle = r.col;
+      const bw = Math.max(0, barMaxW * r.p);
+      ctx.fillRect(padX, r.y + 10, bw, 24);
+
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = '11px monospace';
+      ctx.fillText(r.expr, padX, r.y + 52);
+    }
+
+    // Bottom comparison note
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '11px sans-serif';
+    ctx.fillText(`Prior: 3/10 Spam, 7/10 Ham  |  სულ სიტყვები: Spam=5, Ham=12 (V=5)`, padX, ch - 18);
+  }
+
+  presetBtns.forEach(btn => btn.addEventListener('click', () => {
+    presetBtns.forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+    selected.clear();
+    PRESETS[btn.dataset.w13Preset].forEach(w => selected.add(w));
+    syncButtons();
+    draw();
+  }));
+  wordBtns.forEach(btn => btn.addEventListener('click', () => {
+    presetBtns.forEach(o => o.setAttribute('aria-pressed', 'false'));
+    const w = btn.dataset.w13Word;
+    if (selected.has(w)) selected.delete(w); else selected.add(w);
+    syncButtons();
+    draw();
+  }));
+  alphaBtns.forEach(btn => btn.addEventListener('click', () => {
+    alpha = Number(btn.dataset.w13Alpha);
+    syncButtons();
+    draw();
+  }));
+
+  syncButtons();
+  draw();
+  new ResizeObserver(draw).observe(cv);
+})();
+</script>
+
+<!-- Week 14 visualization: GridSearchCV vs RandomizedSearchCV 2D Landscape -->
+<script>
+(() => {
+  const cv = document.getElementById('w14-canvas');
+  if (!cv) return;
+  const modeBtns = document.querySelectorAll('[data-w14-mode]');
+  const resampleBtn = document.getElementById('w14-resample');
+  const cvSlider = document.getElementById('w14-cv');
+  const outCvv = document.getElementById('w14-cvv');
+  const outCombos = document.getElementById('w14-combos');
+  const outFits = document.getElementById('w14-fits');
+  const outBest = document.getElementById('w14-best');
+
+  let mode = 'grid3';
+  let seed = 17;
+
+  function rng(s) {
+    return function () {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Smooth 2D ROC-AUC surface with a narrow off-grid optimum at (0.63, 0.37)
+  function aucAt(u, v) {
+    const broad = 0.08 * Math.exp(-((u - 0.55) ** 2 + (v - 0.45) ** 2) / 0.40);
+    const peak = 0.079 * Math.exp(-((u - 0.63) ** 2 / (2 * 0.075 ** 2) + (v - 0.37) ** 2 / (2 * 0.085 ** 2)));
+    return Math.min(0.996, 0.84 + broad + peak);
+  }
+
+  function heatColor(t) {
+    // Deep navy -> indigo -> cyan -> emerald -> bright gold
+    const stops = [
+      [0.0, [15, 23, 42]],
+      [0.35, [49, 46, 129]],
+      [0.62, [6, 182, 212]],
+      [0.84, [16, 185, 129]],
+      [1.0, [251, 191, 36]]
+    ];
+    const c = Math.max(0, Math.min(1, t));
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [a, ca] = stops[i];
+      const [b, cb] = stops[i + 1];
+      if (c >= a && c <= b) {
+        const f = (c - a) / (b - a);
+        return [
+          Math.round(ca[0] + f * (cb[0] - ca[0])),
+          Math.round(ca[1] + f * (cb[1] - ca[1])),
+          Math.round(ca[2] + f * (cb[2] - ca[2]))
+        ];
+      }
+    }
+    return [251, 191, 36];
+  }
+
+  function getPoints() {
+    const pts = [];
+    if (mode === 'grid3' || mode === 'grid5') {
+      const n = mode === 'grid3' ? 3 : 5;
+      const lo = 0.15, hi = 0.85;
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const u = lo + (hi - lo) * (i / (n - 1));
+          const v = lo + (hi - lo) * (j / (n - 1));
+          pts.push({ u, v, auc: aucAt(u, v) });
+        }
+      }
+    } else {
+      const n = mode === 'rand10' ? 10 : 20;
+      const r = rng(seed * 97 + n * 13);
+      for (let i = 0; i < n; i++) {
+        const u = 0.06 + r() * 0.88;
+        const v = 0.06 + r() * 0.88;
+        pts.push({ u, v, auc: aucAt(u, v) });
+      }
+    }
+    return pts;
+  }
+
+  const off = document.createElement('canvas');
+  const res = 110;
+  off.width = res; off.height = res;
+  (function bakeHeatmap() {
+    const oc = off.getContext('2d');
+    const img = oc.createImageData(res, res);
+    for (let j = 0; j < res; j++) {
+      for (let i = 0; i < res; i++) {
+        const u = (i + 0.5) / res;
+        const v = 1 - (j + 0.5) / res;
+        const norm = (aucAt(u, v) - 0.85) / (0.996 - 0.85);
+        const [r, g, b] = heatColor(norm);
+        const k = (j * res + i) * 4;
+        img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+      }
+    }
+    oc.putImageData(img, 0, 0);
+  })();
+
+  function draw() {
+    const rect = cv.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.round(rect.width);
+    cv.width = size * dpr; cv.height = size * dpr;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padL = 38, padR = 16, padT = 18, padB = 34;
+    const pw = size - padL - padR, ph = size - padT - padB;
+    const X = u => padL + u * pw;
+    const Y = v => padT + (1 - v) * ph;
+
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, size, size);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, padL, padT, pw, ph);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, padT, pw, ph);
+
+    const pts = getPoints();
+    let best = pts[0];
+    for (const p of pts) if (p.auc > best.auc) best = p;
+
+    const kFold = Number(cvSlider.value);
+    outCvv.textContent = kFold;
+    outCombos.textContent = pts.length;
+    outFits.textContent = pts.length * kFold + 1;
+    outBest.textContent = best.auc.toFixed(3);
+
+    // True peak star ★
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#0b1220';
+    ctx.strokeText('★', X(0.63), Y(0.37));
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText('★', X(0.63), Y(0.37));
+
+    // Candidate points
+    for (const p of pts) {
+      const isBest = p === best;
+      ctx.beginPath();
+      ctx.arc(X(p.u), Y(p.v), isBest ? 8 : 5, 0, 2 * Math.PI);
+      ctx.fillStyle = isBest ? '#34d399' : '#f8fafc';
+      ctx.fill();
+      ctx.lineWidth = isBest ? 2.5 : 1.5;
+      ctx.strokeStyle = isBest ? '#064e3b' : '#0f172a';
+      ctx.stroke();
+    }
+
+    // Axes labels
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('log₁₀ C  →', padL + pw / 2, size - 22);
+    ctx.save();
+    ctx.translate(14, padT + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('log₁₀ γ  →', 0, 0);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
+
+  modeBtns.forEach(btn => btn.addEventListener('click', () => {
+    modeBtns.forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+    mode = btn.dataset.w14Mode;
+    draw();
+  }));
+  resampleBtn.addEventListener('click', () => {
+    seed++;
+    if (mode !== 'rand10' && mode !== 'rand20') {
+      mode = 'rand10';
+      modeBtns.forEach(o => o.setAttribute('aria-pressed', String(o.dataset.w14Mode === mode)));
+    }
+    draw();
+  });
+  cvSlider.addEventListener('input', draw);
+
   draw();
   new ResizeObserver(draw).observe(cv);
 })();
