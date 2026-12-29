@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="ka" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XV კვირა · ცოცხალი ვორქშოპი: Pipeline, GridSearchCV და მოდელის ტუნინგი</title>
+<style>
+  :root {
+    --bg: #0a101d;
+    --surface: #111827;
+    --surface2: #182234;
+    --surface3: #223049;
+    --border: #2b3b57;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --good: #10b981;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --shadow: 0 14px 36px rgba(0, 0, 0, .42);
+  }
+  :root[data-theme="light"] {
+    --bg: #eef2f7;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --surface3: #e2e8f0;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent2: #4f46e5;
+    --good: #059669;
+    --warn: #d97706;
+    --bad: #dc2626;
+    --shadow: 0 10px 28px rgba(15, 23, 42, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font: 18px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Georgian", Arial, sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace; }
+  code {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface2));
+    padding: 2px 6px; border-radius: 6px; font-size: .88em;
+  }
+
+  /* Sticky Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: color-mix(in srgb, var(--surface) 93%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+  .topbar-inner {
+    max-width: 1260px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 900; font-size: 15.5px; color: var(--accent); margin-right: 4px; white-space: nowrap; }
+  .stage-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .stab {
+    border: 1px solid var(--border); background: var(--surface2);
+    padding: 7px 13px; border-radius: 999px; cursor: pointer;
+    font-size: 14px; font-weight: 700; color: var(--muted); transition: all .16s;
+  }
+  .stab:hover { color: var(--text); border-color: var(--accent); }
+  .stab.active {
+    background: var(--accent); color: #06121f; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .top-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface2);
+    padding: 7px 12px; border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 700;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .icon-btn:hover { border-color: var(--accent); }
+
+  /* Layout */
+  .main { max-width: 1260px; margin: 0 auto; padding: 22px 18px 80px; }
+  .stage { display: none; animation: fadeIn .2s ease; }
+  .stage.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stage-head {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .eyebrow { font-size: 12.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--accent); font-weight: 800; }
+  h1 { font-size: clamp(26px, 3.4vw, 40px); margin: 4px 0 6px; line-height: 1.15; letter-spacing: -.02em; }
+  h2 { font-size: 22px; margin: 0 0 8px; }
+  h3 { font-size: 19px; margin: 4px 0 8px; }
+  .sub { font-size: 18px; color: var(--muted); margin: 0; max-width: 820px; }
+  .time-pill {
+    padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 800;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--warn); white-space: nowrap;
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 920px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--surface2);
+    padding: 9px 16px; border-radius: 12px; cursor: pointer;
+    font-weight: 700; font-size: 15.5px; transition: all .15s;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #06121f; border-color: var(--accent); }
+  .btn.good { background: var(--good); color: #031b12; border-color: var(--good); }
+  .btn.warn { background: var(--warn); color: #1f1200; border-color: var(--warn); }
+  .btn.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .btn.sel {
+    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface2));
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .btn.sm { padding: 6px 12px; font-size: 14px; border-radius: 999px; }
+
+  .tag {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    letter-spacing: .04em; margin-bottom: 8px;
+  }
+  .tag.bad { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+  .tag.good { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+  .tag.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn); }
+  .tag.acc { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+  .tag.ind { background: color-mix(in srgb, var(--accent2) 22%, transparent); color: var(--accent2); }
+  .hidden { display: none !important; }
+
+  /* Stage 1: Concept Modules */
+  .concept-box {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 16px 18px;
+  }
+  .quiz-chips { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .qchip {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+    padding: 10px 16px; cursor: pointer; font-weight: 800; font-size: 16.5px;
+    transition: all .15s; min-width: 145px; text-align: center;
+  }
+  .qchip:hover { border-color: var(--accent); }
+  .qchip.is-param { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, var(--surface)); color: var(--accent2); }
+  .qchip.is-hyper { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn); }
+  .qchip small { display: block; font-size: 12.5px; font-weight: 700; margin-top: 3px; color: var(--muted); }
+  .qchip.is-param small, .qchip.is-hyper small { color: var(--text); }
+
+  /* Conveyor Pipeline Diagram */
+  .conveyor {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 18px; border-radius: 16px; margin: 14px 0;
+    border: 2px dashed var(--border); background: var(--surface2);
+    transition: all .2s;
+  }
+  .conveyor.wrapped {
+    border-style: solid; border-color: var(--good);
+    background: color-mix(in srgb, var(--good) 8%, var(--surface2));
+  }
+  .conveyor.broken {
+    border-style: dashed; border-color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 7%, var(--surface2));
+  }
+  .cnode {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 14px; padding: 11px 16px; min-width: 160px; text-align: center;
+    transition: all .2s;
+  }
+  .cnode .clbl { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .cnode .cname { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .cnode.hl {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .cnode.leak { border-color: var(--bad); }
+  .carrow { font-size: 22px; font-weight: 900; color: var(--muted); }
+  .addr-out {
+    display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #070b14; color: #e2e8f0; border: 1px solid #26344d;
+    padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 800;
+  }
+  .addr-out .hl-key { color: #38bdf8; }
+  .addr-out .hl-sep { color: #fbbf24; }
+  .addr-out .hl-val { color: #34d399; }
+
+  /* Live Calculator */
+  .formula-banner {
+    background: #070b14; color: #f1f5f9; border: 1px solid #26344d;
+    border-radius: 14px; padding: 14px 18px; text-align: center;
+    font-size: clamp(18px, 2.2vw, 24px); font-weight: 800;
+    margin: 12px 0;
+  }
+  .slider-row {
+    display: grid; grid-template-columns: 180px 1fr 48px; gap: 12px; align-items: center;
+    margin: 8px 0; font-size: 15.5px; font-weight: 700;
+  }
+  .slider-row input { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .slider-val { font-family: ui-monospace, monospace; text-align: right; color: var(--accent); font-size: 18px; }
+  .explosion-box {
+    margin-top: 12px; padding: 14px 16px; border-radius: 14px;
+    border: 2px solid color-mix(in srgb, var(--warn) 60%, var(--border));
+    background: color-mix(in srgb, var(--warn) 12%, var(--surface2));
+    font-size: 16.5px;
+  }
+
+  /* Stage 2: Scoreboard & Bugs */
+  .scoreboard {
+    padding: 16px 20px; border-radius: 16px; margin-bottom: 18px;
+    border: 2px solid color-mix(in srgb, var(--bad) 55%, var(--border));
+    background: color-mix(in srgb, var(--bad) 10%, var(--surface));
+    display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+    transition: all .25s ease;
+  }
+  .scoreboard.mid {
+    border-color: color-mix(in srgb, var(--warn) 60%, var(--border));
+    background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  }
+  .scoreboard.win {
+    border-color: color-mix(in srgb, var(--good) 65%, var(--border));
+    background: color-mix(in srgb, var(--good) 11%, var(--surface));
+  }
+  .kpi-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kpi {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 13px; text-align: center; min-width: 106px;
+  }
+  .kpi .lbl { font-size: 11.5px; color: var(--muted); font-weight: 800; }
+  .kpi .val { font-size: 21px; font-weight: 900; font-family: ui-monospace, monospace; }
+  .kpi.bad .val { color: var(--bad); }
+  .kpi.good .val { color: var(--good); }
+  .kpi.warn .val { color: var(--warn); }
+  .kpi.acc .val { color: var(--accent); }
+
+  .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .bug-panel { display: none; }
+  .bug-panel.active { display: block; animation: fadeIn .18s ease; }
+
+  .code-box {
+    background: #070b14; color: #e2e8f0; border: 1px solid #233046;
+    border-radius: 14px; padding: 12px 0; font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+    font-size: 13.8px; line-height: 1.55; overflow-x: auto; margin: 10px 0 0;
+  }
+  .code-box .cl { white-space: pre; padding: 1px 16px; }
+  .code-box .cl.gap { height: 10px; padding: 0; }
+  .code-box .cl.bad { background: rgba(239, 68, 68, .18); border-left: 3px solid #ef4444; }
+  .code-box .cl.good { background: rgba(16, 185, 129, .18); border-left: 3px solid #10b981; }
+  .code-box .cm { color: #64748b; }
+  .code-box .kw { color: #f472b6; }
+  .code-box .str { color: #a78bfa; }
+  .code-box .num { color: #38bdf8; }
+
+  .panel-bad {
+    border: 2px solid color-mix(in srgb, var(--bad) 50%, var(--border));
+    background: color-mix(in srgb, var(--bad) 7%, var(--surface2));
+    border-radius: 16px; padding: 18px;
+  }
+  .panel-good {
+    border: 2px solid color-mix(in srgb, var(--good) 52%, var(--border));
+    background: color-mix(in srgb, var(--good) 8%, var(--surface2));
+    border-radius: 16px; padding: 18px;
+  }
+  .placeholder-box {
+    border: 2px dashed var(--border); border-radius: 16px; padding: 28px 20px;
+    text-align: center; color: var(--muted); background: var(--surface2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    min-height: 250px;
+  }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 10px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--accent); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; background: var(--surface2); }
+  tr.win td { background: color-mix(in srgb, var(--good) 14%, transparent); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Stage 3: Cases */
+  .case-counter { font-size: 15px; font-weight: 800; color: var(--muted); }
+  .case-scenario { font-size: clamp(22px, 2.7vw, 30px); font-weight: 800; line-height: 1.3; margin: 12px 0 18px; }
+  .prompt-card {
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 15px; padding: 14px 16px; cursor: pointer; transition: all .15s;
+  }
+  .prompt-card:hover { border-color: var(--accent); }
+  .prompt-card.open { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface2)); }
+  .prompt-card.open.scaler-yes { border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, var(--surface2)); }
+  .prompt-card.open.scaler-no { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface2)); }
+  .prompt-card .q { font-size: 13.5px; color: var(--muted); font-weight: 800; margin-bottom: 6px; }
+  .prompt-card .a { font-size: 19px; font-weight: 800; min-height: 30px; }
+  .prompt-card .a.masked { color: var(--muted); opacity: .7; font-size: 15.5px; font-style: italic; }
+
+  /* Stage 4: Blitz */
+  .timer-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: 999px;
+    background: var(--surface2); border: 2px solid var(--border);
+    font-weight: 900; font-family: ui-monospace, monospace; font-size: 18px;
+  }
+  .timer-pill.urgent { border-color: var(--bad); color: var(--bad); }
+  .blitz-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px; box-shadow: var(--shadow);
+  }
+  .blitz-ans {
+    margin-top: 12px; padding: 14px 16px; border-radius: 12px;
+    background: color-mix(in srgb, var(--good) 13%, var(--surface2));
+    border: 1.5px solid color-mix(in srgb, var(--good) 52%, var(--border));
+    font-size: 17.5px; font-weight: 700;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 18px 0; }
+  .kbd-hint { font-size: 12.5px; color: var(--muted); margin-top: 14px; text-align: center; }
+  .stage-next { display: flex; justify-content: flex-end; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">BTU · XV კვირა</div>
+    <div class="stage-tabs">
+      <button class="stab active" data-stage="1" type="button">1. 3 მთავარი იდეა</button>
+      <button class="stab" data-stage="2" type="button">2. გაფუჭებული მოდელი (3 ბაგი)</button>
+      <button class="stab" data-stage="3" type="button">3. 6 რეალური კეისი</button>
+      <button class="stab" data-stage="4" type="button">4. fit()-ების ბლიცი</button>
+    </div>
+    <div class="top-actions">
+      <a class="icon-btn" href="index.html" target="_blank">📊 Heatmap &amp; Pipeline ↗</a>
+      <button id="themeBtn" class="icon-btn" type="button">🌓 თემა</button>
+    </div>
+  </div>
+</div>
+
+<main class="main">
+
+  <!-- ==================== STAGE 1: 3 CORE CONCEPTS ==================== -->
+  <section id="stage-1" class="stage active">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 1 · ინტუიცია კოდის გარეშე</div>
+        <h1>ჯერ გავარკვიოთ: რას აკეთებს <code>Pipeline</code> და <code>GridSearchCV</code>?</h1>
+        <p class="sub">სანამ გაფუჭებულ მოდელს შევაკეთებთ, 3 მარტივი იდეა თვალნათლივ ვნახოთ!</p>
+      </div>
+      <div class="time-pill">⏱ ~8 წთ</div>
+    </div>
+
+    <!-- Module 1: Parameter vs Hyperparameter -->
+    <div class="card">
+      <span class="tag ind">იდეა 1 / 3</span>
+      <h2>პარამეტრი vs ჰიპერპარამეტრი</h2>
+      <div class="grid2" style="margin-top:10px;">
+        <div class="concept-box" style="border-color:color-mix(in srgb, var(--accent2) 55%, var(--border));">
+          <div style="font-size:19px;font-weight:800;color:var(--accent2);">🤖 პარამეტრი (<code>w</code>, <code>b</code>)</div>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;">ამას <strong>მოდელი თვითონ სწავლობს</strong> მონაცემებიდან, როცა <code>fit()</code>-ს ვუშვებთ.</p>
+        </div>
+        <div class="concept-box" style="border-color:color-mix(in srgb, var(--warn) 55%, var(--border));">
+          <div style="font-size:19px;font-weight:800;color:var(--warn);">🎛️ ჰიპერპარამეტრი (<code>k</code>, <code>C</code>, <code>alpha</code>)</div>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px;">ამას <strong>ჩვენ ვაყენებთ</strong> <code>fit()</code>-მდე — როგორც რადიოს სახელურებს!</p>
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:15px;color:var(--muted);font-weight:700;">დააკლიკეთ აუდიტორიასთან ერთად — რომელია პარამეტრი და რომელი ჰიპერპარამეტრი?</div>
+      <div class="quiz-chips">
+        <button class="qchip" type="button" data-kind="param" data-ans="🤖 პარამეტრი">w₁<small>დააკლიკე</small></button>
+        <button class="qchip" type="button" data-kind="hyper" data-ans="🎛️ ჰიპერპარამეტრი">k = 7<small>დააკლიკე</small></button>
+        <button class="qchip" type="button" data-kind="hyper" data-ans="🎛️ ჰიპერპარამეტრი">C = 0.1<small>დააკლიკე</small></button>
+        <button class="qchip" type="button" data-kind="param" data-ans="🤖 პარამეტრი">b (bias)<small>დააკლიკე</small></button>
+      </div>
+    </div>
+
+    <!-- Module 2: Pipeline Conveyor & __ Builder -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <span class="tag good">იდეა 2 / 3</span>
+          <h2>რა არის <code>Pipeline</code>? — „კონვეიერი ერთ ყუთში“</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="pipeModeBad" class="btn sm" type="button">❌ ცალ-ცალკე (გაჟონვის რისკი)</button>
+          <button id="pipeModeGood" class="btn sm sel" type="button">✅ Pipeline (ერთ ყუთში)</button>
+        </div>
+      </div>
+
+      <div id="conveyorBox" class="conveyor wrapped">
+        <div class="cnode"><div class="clbl">შემავალი</div><div class="cname">📥 X_train</div></div>
+        <div class="carrow">→</div>
+        <div id="cnodeScaler" class="cnode"><div class="clbl">ნაბიჯი: "<span id="lblScalerName">scaler</span>"</div><div class="cname">⚖️ StandardScaler()</div></div>
+        <div class="carrow">→</div>
+        <div id="cnodeModel" class="cnode hl"><div class="clbl">ნაბიჯი: "<span id="lblStepName">model</span>"</div><div class="cname">🧠 მოდელი</div></div>
+        <div class="carrow">→</div>
+        <div class="cnode"><div class="clbl">შედეგი</div><div class="cname">📤 პროგნოზი</div></div>
+      </div>
+      <div id="pipeCaption" style="font-size:15.5px;color:var(--muted);">
+        ✅ <strong><code>Pipeline</code> ერთ ყუთად მუშაობს:</strong> კროს-ვალიდაციის თითოეულ ფოლდზე სკალერი სწავლობს <strong>მხოლოდ Train ფოლდებზე</strong> და ვალიდაციურ ფოლდს მხოლოდ <code>transform</code>-ს უკეთებს!
+      </div>
+
+      <div class="divider"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:14px;font-weight:800;color:var(--muted);margin-bottom:6px;">ორმაგი ქვედა ტირე (<code>__</code>) = მისამართი <code>Pipeline</code>-ში:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:14px;color:var(--muted);font-weight:700;">ნაბიჯი:</span>
+            <button class="btn sm sel step-btn" data-step="model" type="button">model</button>
+            <button class="btn sm step-btn" data-step="clf" type="button">clf</button>
+            <span style="font-size:14px;color:var(--muted);font-weight:700;margin-left:8px;">პარამეტრი:</span>
+            <button class="btn sm sel param-btn" data-param="C" type="button">C</button>
+            <button class="btn sm param-btn" data-param="n_neighbors" type="button">n_neighbors</button>
+            <button class="btn sm param-btn" data-param="alpha" type="button">alpha</button>
+          </div>
+        </div>
+        <div class="addr-out" id="addrOut">
+          <span>"<span class="hl-key" id="outStep">model</span><span class="hl-sep">__</span><span class="hl-val" id="outParam">C</span>"</span>
+          <span style="font-size:13.5px;color:#94a3b8;font-weight:600;" id="outHint">→ ნაბიჯი model, პარამეტრი C</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module 3: GridSearchCV & RandomizedSearchCV Live Calculator -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <span class="tag acc">იდეა 3 / 3</span>
+          <h2>რა არის <code>GridSearchCV</code> და <code>RandomizedSearchCV</code>?</h2>
+        </div>
+        <button id="boomBtn" class="btn warn sm" type="button">💥 ბადის აფეთქება (5⁵ × 5)</button>
+      </div>
+      <p style="margin:0 0 8px;color:var(--muted);font-size:16px;">ხელით <code>k=3</code>, <code>5</code>, <code>7</code>-ის ცდის ნაცვლად, <strong><code>GridSearchCV</code></strong> თვითონ ამოწმებს ყველა კომბინაციას კროს-ვალიდაციით (<strong>არა <code>X_test</code>-ზე!</strong>), ბოლოს კი გამარჯვებულს 1-ხელ ხელახლა წვრთნის მთელ <code>X_train</code>-ზე (<code>refit=True</code>).</p>
+
+      <div class="formula-banner" id="calcFormula">
+        3 × 3 × 5 + 1 refit = <span style="color:#34d399;">46</span> fit()
+      </div>
+
+      <div class="grid2" style="align-items:center;">
+        <div>
+          <div class="slider-row">
+            <label for="sM1">პარამეტრი 1 (<code>m₁</code>):</label>
+            <input id="sM1" type="range" min="1" max="6" value="3">
+            <span class="slider-val" id="vM1">3</span>
+          </div>
+          <div class="slider-row">
+            <label for="sM2">პარამეტრი 2 (<code>m₂</code>):</label>
+            <input id="sM2" type="range" min="1" max="6" value="3">
+            <span class="slider-val" id="vM2">3</span>
+          </div>
+          <div class="slider-row">
+            <label for="sCv">CV ფოლდები (<code>k</code>):</label>
+            <input id="sCv" type="range" min="3" max="10" value="5">
+            <span class="slider-val" id="vCv">5</span>
+          </div>
+        </div>
+        <div class="concept-box">
+          <div style="font-size:15.5px;"><strong>სულ კომბინაცია:</strong> <code id="calcCombos">9</code> &nbsp;|&nbsp; <strong>CV გაწვრთნა:</strong> <code id="calcCvFits">45</code> &nbsp;|&nbsp; <strong>+1 refit:</strong> <code id="calcTotal">46</code></div>
+          <p style="margin:8px 0 0;font-size:15px;color:var(--muted);">როცა ბადე დიდია, <strong><code>RandomizedSearchCV(n_iter=20)</code></strong> ამოწმებს მხოლოდ <code>20</code> შემთხვევით წერტილს — ბევრად სწრაფად და ბადის უჯრებს <strong>შორისაც</strong>!</p>
+        </div>
+      </div>
+
+      <div id="boomBox" class="explosion-box hidden">
+        <strong>💥 ბადის აფეთქება:</strong> <code>5</code> ჰიპერპარამეტრი × <code>5</code> მნიშვნელობა × <code>5</code> ფოლდი = <strong><code>5⁵ × 5 = 15,625</code></strong> გაწვრთნა (<code>+1 refit</code>)!<br>
+        <strong>✅ <code>RandomizedSearchCV(n_iter=20, cv=5)</code>:</strong> მხოლოდ <strong><code>20 × 5 + 1 = 101</code></strong> გაწვრთნა — დაახლოებით <strong><code>155×</code> სწრაფი!</strong>
+      </div>
+    </div>
+
+    <div class="stage-next">
+      <button class="btn primary go-stage" data-go="2" type="button">ახლა შევაკეთოთ გაფუჭებული მოდელი →</button>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 2: BROKEN MODEL (3 BUGS) ==================== -->
+  <section id="stage-2" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 2 · ცოცხალი გამოძიება</div>
+        <h1>გაფუჭებული მოდელის 3 ბაგი</h1>
+        <p class="sub">ონკოლოგიურ მონაცემზე (<code>load_breast_cancer</code>, <code>1 = ავთვისებიანი</code>) ვიწყებთ უბრალო კოდით და ეტაპობრივად ვასწორებთ — თვალი ადევნეთ ზედა ტაბლოს!</p>
+      </div>
+      <div class="time-pill">⏱ ~17 წთ</div>
+    </div>
+
+    <!-- Live Upgrading Scoreboard -->
+    <div id="scoreboard" class="scoreboard">
+      <div>
+        <div id="sbBadge" class="tag bad">სტატუსი: 0 / 3 ბაგი გამოსწორებული</div>
+        <div id="sbText" style="font-size:17px;"><strong>42-ვე ავთვისებიანი პაციენტი გაგვეპარა!</strong> სკალერის გარეშე მოდელი მთლიანად ჩავარდა.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="kpi-row">
+          <div id="kF1Box" class="kpi bad"><div class="lbl">CV F1</div><div class="val" id="kF1">0.000</div></div>
+          <div id="kCvBox" class="kpi bad"><div class="lbl">CV AUC</div><div class="val" id="kCv">0.8681</div></div>
+          <div id="kFnBox" class="kpi bad"><div class="lbl">FN</div><div class="val" id="kFn">42 / 42</div></div>
+          <div id="kRecBox" class="kpi bad"><div class="lbl">Recall</div><div class="val" id="kRec">0.0%</div></div>
+        </div>
+        <button id="sbReset" class="btn sm" type="button" title="თავიდან დაწყება">↺ თავიდან</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sub-tabs">
+        <button class="btn sel bug-tab" data-bug="1" type="button">ბაგი #1: სკალერი &amp; Pipeline</button>
+        <button class="btn bug-tab" data-bug="2" type="button">ბაგი #2: X_test-ზე არჩევა &amp; ბადე</button>
+        <button class="btn bug-tab" data-bug="3" type="button">ბაგი #3: მხოლოდ 1 მოდელზე გაჩერება</button>
+      </div>
+
+      <!-- BUG 1 (RAW CODE — NO Pipeline/GridSearchCV prematurely; complete Version A & B!) -->
+      <div id="bug-1" class="bug-panel active">
+        <div class="grid2">
+          <div class="panel-bad">
+            <span class="tag bad">❌ გაფუჭებული საწყისი კოდი</span>
+            <h3>სკალერი საერთოდ არ არის (ან CV-ს გარეთაა!)</h3>
+            <p style="font-size:15px;color:var(--muted);margin:0;">დიდი მასშტაბის სვეტი („ფართობი ~1000“) აფეთქებს <code>RBF</code> მანძილს — მოდელი ყველა პაციენტზე <code>0</code>-ს აცხადებს!</p>
+            <div class="code-box">
+              <div class="cl cm"># ვერსია A: SVC სკალერის გარეშე (სრული ჩავარდნა!)</div>
+              <div class="cl bad">svc = SVC(C=<span class="num">1.0</span>, gamma=<span class="num">0.1</span>, random_state=<span class="num">42</span>)</div>
+              <div class="cl">cv_f1 = cross_val_score(svc, X_train, y_train, cv=<span class="num">5</span>, scoring=<span class="str">"f1"</span>).mean()</div>
+              <div class="cl">svc.fit(X_train, y_train)</div>
+              <div class="cl bad">y_pred = svc.predict(X_test)  <span class="cm"># FN = 42/42 | Recall = 0.0% | F1 = 0.000</span></div>
+              <div class="cl gap"></div>
+              <div class="cl cm"># ვერსია B: ❌ გაჟონვა (Scaler CV-ს გარეთ!)</div>
+              <div class="cl bad">X_tr_scaled = StandardScaler().fit_transform(X_train)  <span class="cm"># 100% X_train-ზე!</span></div>
+              <div class="cl bad">cv_f1 = cross_val_score(svc, X_tr_scaled, y_train, cv=<span class="num">5</span>, scoring=<span class="str">"f1"</span>).mean()</div>
+            </div>
+            <p style="font-size:14.5px;color:var(--muted);margin:10px 0 0;"><strong>რა პრობლემაა ვერსია B-ში?</strong> <code>fit_transform</code> ითვლის საშუალოს და გადახრას ხუთივე ფოლდზე ერთად — ამიტომ როცა <code>cross_val_score</code> მე-5 ფოლდზე ამოწმებს მოდელს, სკალერმა მე-5 ფოლდის სტატისტიკა <strong>უკვე იცოდა!</strong></p>
+          </div>
+
+          <div id="bug-1-wait" class="placeholder-box">
+            <div style="font-size:19px;font-weight:800;color:var(--text);">ეტაპი 1-დან გვახსოვს: როგორ შევფუთოთ სკალერი და <code>SVC</code> ერთ ყუთში, რომ CV-ს დროს გაჟონვა არ მოხდეს?</div>
+            <button class="btn good reveal-bug" data-target="1" type="button">🔧 აჩვენე გამოსწორება</button>
+          </div>
+
+          <div id="bug-1-fix" class="panel-good hidden">
+            <span class="tag good">✅ გამოსწორება #1 — Pipeline (თითოეულ ფოლდზე სუფთად!)</span>
+            <h3>ჩავარდნილი მოდელი 1 <code>Pipeline</code>-ით გადარჩა</h3>
+            <div class="code-box">
+              <div class="cl good">pipe = Pipeline([</div>
+              <div class="cl good">    (<span class="str">"scaler"</span>, StandardScaler()),</div>
+              <div class="cl good">    (<span class="str">"model"</span>, SVC(C=<span class="num">1.0</span>, gamma=<span class="num">0.1</span>, random_state=<span class="num">42</span>)),</div>
+              <div class="cl good">])</div>
+              <div class="cl">cv_f1 = cross_val_score(pipe, X_train, y_train, cv=<span class="num">5</span>, scoring=<span class="str">"f1"</span>).mean()</div>
+              <div class="cl">pipe.fit(X_train, y_train)</div>
+              <div class="cl good">y_pred = pipe.predict(X_test)  <span class="cm"># FN: 42 → 1 | Recall: 97.6%!</span></div>
+            </div>
+            <div style="margin-top:12px;font-size:15.5px;">
+              <strong>შედეგი:</strong> <code>CV F1: 0.000 → 0.941</code> | <code>CV AUC: 0.8681 → 0.9915</code> | <code>Test AUC: 0.9375 → 0.9901</code> | <strong><code>FN: 42 → 1</code></strong> (<code>Recall: 0.0% → 97.6%</code>)!
+            </div>
+            <div style="margin-top:12px;">
+              <a class="btn sm" href="index.html" target="_blank">👀 5-fold Pipeline ანიმაცია (index.html) ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUG 2 (100% consistent SVC(C, gamma) on both sides!) -->
+      <div id="bug-2" class="bug-panel">
+        <div class="grid2">
+          <div class="panel-bad">
+            <span class="tag bad">❌ გაფუჭებული კოდი</span>
+            <h3>ჰიპერპარამეტრის ხელით არჩევა <code>X_test</code>-ზე</h3>
+            <p style="font-size:15px;color:var(--muted);margin:0;">თუ საუკეთესო <code>C</code>-ს და <code>gamma</code>-ს სატესტო ქულით ვირჩევთ, <code>X_test</code> უკვე მონაწილეობს ტუნინგში — საბოლოო შეფასება საკუთარი თავის მოტყუებაა!</p>
+            <div class="code-box">
+              <div class="cl cm"># ❌ არასწორი: ყოველ ჯერზე X_test-ზე „ვიჭყიტებით“!</div>
+              <div class="cl"><span class="kw">for</span> C <span class="kw">in</span> [<span class="num">0.1</span>, <span class="num">1.0</span>, <span class="num">10.0</span>]:</div>
+              <div class="cl">    <span class="kw">for</span> g <span class="kw">in</span> [<span class="num">0.01</span>, <span class="num">0.1</span>, <span class="num">1.0</span>]:</div>
+              <div class="cl">        pipe = Pipeline([(<span class="str">"scaler"</span>, StandardScaler()),</div>
+              <div class="cl">                         (<span class="str">"model"</span>, SVC(C=C, gamma=g))])</div>
+              <div class="cl">        pipe.fit(X_train, y_train)</div>
+              <div class="cl bad">        print(C, g, pipe.score(X_test, y_test))  <span class="cm"># ❌ გაჟონვა!</span></div>
+            </div>
+          </div>
+
+          <div id="bug-2-wait" class="placeholder-box">
+            <div style="font-size:19px;font-weight:800;color:var(--text);">რა იხსნება მხოლოდ <strong>ერთხელ, სულ ბოლოს</strong> — და რამდენჯერ გაეშვება <code>fit()</code> <code>3×3</code> ბადეზე (<code>cv=5</code>)?</div>
+            <button class="btn good reveal-bug" data-target="2" type="button">🔧 აჩვენე გამოსწორება</button>
+          </div>
+
+          <div id="bug-2-fix" class="panel-good hidden">
+            <span class="tag good">✅ გამოსწორება #2 — GridSearchCV &amp; RandomizedSearchCV</span>
+            <h3><code>X_test</code> ჩაკეტილია — არჩევა ხდება მხოლოდ CV-ით</h3>
+            <div class="code-box">
+              <div class="cl cm"># 3 × 3 = 9 კომბ. × 5 ფოლდი + 1 refit = 46 fit()!</div>
+              <div class="cl">pipe = Pipeline([(<span class="str">"scaler"</span>, StandardScaler()), (<span class="str">"model"</span>, SVC(random_state=<span class="num">42</span>))])</div>
+              <div class="cl good">param_grid = {<span class="str">"model__C"</span>: [<span class="num">0.1</span>, <span class="num">1.0</span>, <span class="num">10.0</span>], <span class="str">"model__gamma"</span>: [<span class="num">0.01</span>, <span class="num">0.1</span>, <span class="num">1.0</span>]}</div>
+              <div class="cl good">grid = GridSearchCV(pipe, param_grid, cv=<span class="num">5</span>, scoring=<span class="str">"roc_auc"</span>)</div>
+              <div class="cl">grid.fit(X_train, y_train)              <span class="cm"># მხოლოდ CV!</span></div>
+              <div class="cl good">test_auc = grid.score(X_test, y_test)   <span class="cm"># ერთხელ ბოლოს!</span></div>
+            </div>
+            <div style="margin-top:12px;font-size:15px;">
+              <strong>შედეგი:</strong> <code>C=10.0, gamma=0.01</code> → <strong><code>CV AUC: 0.9953</code></strong> | <code>Test AUC: 0.9977</code> | <code>FN = 1, FP = 0</code>!<br>
+              დიდ ბადეზე (<code>5⁵×5 = 15,625</code>) ვიყენებთ <code>RandomizedSearchCV(n_iter=20, cv=5)</code> → <strong><code>101</code></strong> <code>fit()</code>.
+            </div>
+            <div style="margin-top:12px;">
+              <a class="btn sm" href="index.html" target="_blank">📊 ნახე Heatmap (ბადის გარეთ პიკი!) ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUG 3 (pure Recipe 12.4: stopping at 1 model vs 3-model CV comparison) -->
+      <div id="bug-3" class="bug-panel">
+        <div class="grid2">
+          <div class="panel-bad">
+            <span class="tag bad">❌ გაფუჭებული მიდგომა</span>
+            <h3>მხოლოდ 1 მოდელზე გაჩერება</h3>
+            <p style="font-size:15px;color:var(--muted);margin:0;">ერთ მოდელზე გაჩერებით არ ვიცით, იქნებ სხვა ალგორითმი იგივე მონაცემზე უფრო მაღალ <code>CV AUC</code>-ს იძლევა!</p>
+            <div class="code-box">
+              <div class="cl cm"># ❌ ვცადეთ მხოლოდ 1 მოდელი — სხვები საერთოდ არ შეგვიდარებია!</div>
+              <div class="cl">pipe = Pipeline([(<span class="str">"scaler"</span>, StandardScaler()), (<span class="str">"model"</span>, KNeighborsClassifier())])</div>
+              <div class="cl bad">search = GridSearchCV(pipe, {<span class="str">"model__n_neighbors"</span>: [<span class="num">3</span>, <span class="num">7</span>, <span class="num">15</span>]}, cv=<span class="num">5</span>, scoring=<span class="str">"roc_auc"</span>)</div>
+              <div class="cl">search.fit(X_train, y_train)  <span class="cm"># k = 7 | CV: 0.9923 | Test: 0.9697</span></div>
+              <div class="cl bad"><span class="cm"># → არ ვიცით, სჯობს თუ არა SVC ან LogisticRegression!</span></div>
+            </div>
+          </div>
+
+          <div id="bug-3-wait" class="placeholder-box">
+            <div style="font-size:19px;font-weight:800;color:var(--text);">როგორ შევადაროთ <code>kNN</code>, <code>SVC</code> და <code>LogisticRegression</code> სამართლიანად ერთსა და იმავე <code>CV</code>-ზე (Recipe 12.4)?</div>
+            <button class="btn good reveal-bug" data-target="3" type="button">🔧 აჩვენე შედეგები</button>
+          </div>
+
+          <div id="bug-3-fix" class="panel-good hidden">
+            <span class="tag good">✅ გამოსწორება #3 — 3 მოდელის CV შეჯიბრი ერთ ციკლში</span>
+            <div class="code-box">
+              <div class="cl good">candidates = [</div>
+              <div class="cl good">    (<span class="str">"kNN"</span>, KNeighborsClassifier(), {<span class="str">"model__n_neighbors"</span>: [<span class="num">3</span>, <span class="num">7</span>, <span class="num">15</span>]}),</div>
+              <div class="cl good">    (<span class="str">"LogisticRegression"</span>, LogisticRegression(max_iter=<span class="num">5000</span>), {<span class="str">"model__C"</span>: [<span class="num">0.01</span>, <span class="num">0.1</span>, <span class="num">1.0</span>, <span class="num">10.0</span>]}),</div>
+              <div class="cl good">    (<span class="str">"SVC (RBF)"</span>, SVC(random_state=<span class="num">42</span>), {<span class="str">"model__C"</span>: [<span class="num">0.1</span>, <span class="num">1.0</span>, <span class="num">10.0</span>]}),</div>
+              <div class="cl good">]</div>
+              <div class="cl gap"></div>
+              <div class="cl"><span class="kw">for</span> name, clf, grid <span class="kw">in</span> candidates:</div>
+              <div class="cl good">    pipe = Pipeline([(<span class="str">"scaler"</span>, StandardScaler()), (<span class="str">"model"</span>, clf)])</div>
+              <div class="cl good">    search = GridSearchCV(pipe, grid, cv=<span class="num">5</span>, scoring=<span class="str">"roc_auc"</span>).fit(X_train, y_train)</div>
+              <div class="cl">    <span class="cm"># გამარჯვებულს ვირჩევთ მხოლოდ search.best_score_-ით (CV AUC)!</span></div>
+              <div class="cl gap"></div>
+              <div class="cl cm"># ბონუსი: RandomizedSearchCV (SVC: C და gamma, 10 iter → 51 fit())</div>
+              <div class="cl good">pipe_svc = Pipeline([(<span class="str">"scaler"</span>, StandardScaler()), (<span class="str">"model"</span>, SVC(random_state=<span class="num">42</span>))])</div>
+              <div class="cl good">param_dist = {<span class="str">"model__C"</span>: np.logspace(-<span class="num">2</span>, <span class="num">3</span>, <span class="num">20</span>), <span class="str">"model__gamma"</span>: np.logspace(-<span class="num">4</span>, <span class="num">0</span>, <span class="num">20</span>)}</div>
+              <div class="cl good">rand_svc = RandomizedSearchCV(pipe_svc, param_dist, n_iter=<span class="num">10</span>, cv=<span class="num">5</span>, scoring=<span class="str">"roc_auc"</span>, random_state=<span class="num">42</span>).fit(X_train, y_train)</div>
+            </div>
+            <table>
+              <thead>
+                <tr><th>მოდელი</th><th>საუკეთესო</th><th>CV AUC</th><th>Test AUC</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>kNN</code></td><td><code>k = 7</code></td><td>0.9923</td><td>0.9697</td></tr>
+                <tr><td><code>SVC (RBF)</code></td><td><code>C = 1.0</code></td><td>0.9946</td><td>0.9960</td></tr>
+                <tr class="win"><td><code>LogisticRegression</code> 🏆</td><td><code>C = 0.1</code></td><td>0.9955</td><td>0.9974</td></tr>
+                <tr><td><code>RandSearch SVC (10 iter)</code></td><td><code>γ=0.00183, C=26.37</code></td><td>0.9961</td><td>0.9980</td></tr>
+              </tbody>
+            </table>
+            <p style="font-size:14.5px;color:var(--muted);margin:10px 0 0;">შენიშვნა: ნოუთბუქის მისია 3-ში XII კვირის ზღურბლსაც (<code>t = 0.25</code>) გადავამოწმებთ.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kbd-hint">კლავიატურა: <code>1</code> / <code>2</code> / <code>3</code> / <code>4</code> — ეტაპების გადართვა</div>
+  </section>
+
+  <!-- ==================== STAGE 3: 6 CASES BLITZ ==================== -->
+  <section id="stage-3" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 3 · სემესტრის შეჯამება (თამაში)</div>
+        <h1>6 რეალური კეისი — რომელი მოდელი ავირჩიოთ?</h1>
+        <p class="sub">დააკლიკეთ თითოეულ ბარათზე სათითაოდ ან გამოიყენეთ <code>Space</code> ყველა პასუხის ერთდროულად გასახსნელად!</p>
+      </div>
+      <div class="time-pill">⏱ ~12 წთ</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span class="case-counter" id="caseCounter">კეისი 1 / 6</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="prevCase" class="btn" type="button">← წინა</button>
+          <button id="revealCase" class="btn primary" type="button">👁 ყველა პასუხის ჩვენება</button>
+          <button id="nextCase" class="btn" type="button">შემდეგი →</button>
+        </div>
+      </div>
+
+      <div id="caseScenario" class="case-scenario"></div>
+
+      <div class="grid3">
+        <div class="prompt-card" id="cardModel" data-slot="0" role="button" tabindex="0">
+          <div class="q">1. რომელი მოდელი?</div>
+          <div class="a masked" id="caseModel">დააკლიკე პასუხისთვის</div>
+        </div>
+        <div class="prompt-card" id="cardScaler" data-slot="1" role="button" tabindex="0">
+          <div class="q">2. StandardScaler?</div>
+          <div class="a masked" id="caseScaler">დააკლიკე პასუხისთვის</div>
+        </div>
+        <div class="prompt-card" id="cardParam" data-slot="2" role="button" tabindex="0">
+          <div class="q">3. მთავარი ჰიპერპარამეტრი?</div>
+          <div class="a masked" id="caseParam">დააკლიკე პასუხისთვის</div>
+        </div>
+      </div>
+
+      <div id="caseWhy" class="hidden" style="margin-top:14px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb, var(--accent) 10%, var(--surface2));border:1px solid color-mix(in srgb, var(--accent) 40%, var(--border));font-size:16px;"></div>
+
+      <div class="divider"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div id="caseDots" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <button id="toggleMasterBtn" class="btn" type="button">📋 აჩვენე 6 მოდელის სრული ცხრილი</button>
+      </div>
+
+      <div id="masterTableWrap" class="hidden" style="margin-top:14px;overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>მოდელი</th><th>ამოცანა</th><th>StandardScaler?</th><th>მთავარი პარამეტრი</th><th>დამახასიათებელი ნიშანი</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>kNN</code> (I–II)</td><td>კლას. / რეგრ.</td><td><strong>კი</strong></td><td><code>n_neighbors (k)</code></td><td>მანძილი მეზობლებამდე; პატარა <code>k</code> → Overfit</td></tr>
+            <tr><td><code>MLP (ReLU)</code> (V–VI)</td><td>კლას. / რეგრ.</td><td><strong>კი</strong></td><td><code>hidden_layer_sizes</code>, <code>lr</code></td><td>არაწრფივი საზღვრები (XOR, წრეები)</td></tr>
+            <tr><td><code>SVM / SVC</code> (VII)</td><td>კლასიფიკაცია</td><td><strong>კი</strong></td><td><code>C</code>, <code>gamma</code>, <code>kernel</code></td><td>მაქსიმალური „ქუჩა“; Support Vectors</td></tr>
+            <tr><td><code>Linear / Ridge / Lasso</code> (IX–XI)</td><td>რეგრესია</td><td><strong>Ridge/Lasso: კი</strong></td><td><code>alpha</code> (<code>L2</code> / <code>L1</code>)</td><td><code>Ridge</code> უყოფს ტყუპებს; <code>Lasso</code> ანულებს</td></tr>
+            <tr><td><code>LogisticRegression</code> (XII)</td><td>კლასიფიკაცია</td><td><strong>კი</strong></td><td><code>C = 1/α</code>, <code>threshold</code></td><td>ალბათობა, Log Loss, ზღურბლი (<code>FN</code> vs <code>FP</code>)</td></tr>
+            <tr><td><code>MultinomialNB</code> (XIII)</td><td>ტექსტი (სპამი)</td><td><strong>არა! (<code>ValueError</code>)</strong></td><td><code>alpha</code> (Laplace <code>+1</code>)</td><td><code>CountVectorizer</code> (≥0); <code>alpha=0</code> → <code>× 0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="kbd-hint">კლავიატურა: <code>←</code> / <code>→</code> — კეისების შეცვლა &nbsp;|&nbsp; <code>Space</code> — პასუხის გახსნა</div>
+  </section>
+
+  <!-- ==================== STAGE 4: FIT() BLITZ ==================== -->
+  <section id="stage-4" class="stage">
+    <div class="stage-head">
+      <div>
+        <div class="eyebrow">ეტაპი 4 · სწრაფი გადამოწმება</div>
+        <h1>30-წამიანი ბლიცი <code>fit()</code>-ების თვლაზე</h1>
+        <p class="sub">დათვალეთ ხმამაღლა <strong>საბოლოო <code>refit</code>-ის ჩათვლით!</strong></p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div id="timerPill" class="timer-pill">⏱ <span id="timerVal">30</span> წმ</div>
+        <button id="timerStart" class="btn sm primary" type="button">▶ დაწყება</button>
+        <button id="timerReset" class="btn sm" type="button">↺</button>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="blitz-card">
+        <span class="tag acc">კითხვა 1</span>
+        <h3>GridSearchCV</h3>
+        <p style="font-size:18px;margin:0 0 14px;"><code>C</code>-ს აქვს <strong><code>3</code></strong> მნიშვნელობა, <code>gamma</code>-ს — <strong><code>4</code></strong>, და ვიყენებთ <strong><code>cv = 5</code></strong>. სულ რამდენი <code>fit()</code> გაეშვება?</p>
+        <button class="btn good reveal-blitz" data-b="1" type="button">პასუხი</button>
+        <div id="blitz-1" class="blitz-ans hidden">3 × 4 × 5 + 1 refit = <span style="color:var(--good);font-size:24px;">61</span> გაშვება!</div>
+      </div>
+
+      <div class="blitz-card">
+        <span class="tag warn">კითხვა 2</span>
+        <h3>ბადის აფეთქება</h3>
+        <p style="font-size:18px;margin:0 0 14px;"><strong><code>5</code></strong> პარამეტრი × <strong><code>5</code></strong> მნიშვნელობა (<code>cv=5</code>, Grid) vs <code>RandomizedSearchCV(n_iter=20, cv=5)</code>?</p>
+        <button class="btn good reveal-blitz" data-b="2" type="button">პასუხი</button>
+        <div id="blitz-2" class="blitz-ans hidden">Grid: <code>5⁵×5 = 15,625</code> (+1 refit) vs Random: <code>20×5+1 = 101</code> (~<code>155×</code> სწრაფი!)</div>
+      </div>
+
+      <div class="blitz-card">
+        <span class="tag acc">კითხვა 3</span>
+        <h3>RandomizedSearchCV</h3>
+        <p style="font-size:18px;margin:0 0 14px;"><code>n_iter = 15</code> შემთხვევითი წერტილი და <strong><code>cv = 4</code></strong> ფოლდი. სულ რამდენი <code>fit()</code> გაეშვება?</p>
+        <button class="btn good reveal-blitz" data-b="3" type="button">პასუხი</button>
+        <div id="blitz-3" class="blitz-ans hidden">15 × 4 + 1 refit = <span style="color:var(--good);font-size:24px;">61</span> გაშვება!</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;text-align:center;">
+      <div style="font-size:20px;font-weight:800;margin-bottom:6px;">მე-2 საათი (პრაქტიკა + ქვიზი):</div>
+      <div style="color:var(--muted);font-size:17px;">გახსენით <code>student_notebook.ipynb</code> → <strong>3 მისია „პარამეტრების პულტზე“</strong> (კოდის წერის გარეშე!) → ბოლოს <strong>Quiz V (20–25 წთ, XII–XIII კვირები)</strong>.</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  // Theme toggle
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  });
+
+  // Stage navigation
+  let curStage = 1;
+  const stageBtns = document.querySelectorAll(".stab");
+  const stages = document.querySelectorAll(".stage");
+  function showStage(num) {
+    curStage = Number(num);
+    stageBtns.forEach(b => b.classList.toggle("active", b.dataset.stage === String(num)));
+    stages.forEach(s => s.classList.toggle("active", s.id === "stage-" + num));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  stageBtns.forEach(b => b.addEventListener("click", () => showStage(b.dataset.stage)));
+  document.querySelectorAll(".go-stage").forEach(b => b.addEventListener("click", () => showStage(b.dataset.go)));
+
+  // Stage 1: Parameter vs Hyperparameter quiz chips
+  document.querySelectorAll(".qchip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const cls = chip.dataset.kind === "param" ? "is-param" : "is-hyper";
+      const active = chip.classList.toggle(cls);
+      chip.querySelector("small").textContent = active ? chip.dataset.ans : "დააკლიკე";
+    });
+  });
+
+  // Stage 1: Pipeline conveyor mode toggle
+  const conveyorBox = document.getElementById("conveyorBox");
+  const cnodeScaler = document.getElementById("cnodeScaler");
+  const pipeCaption = document.getElementById("pipeCaption");
+  const pipeModeBad = document.getElementById("pipeModeBad");
+  const pipeModeGood = document.getElementById("pipeModeGood");
+
+  pipeModeBad.addEventListener("click", () => {
+    pipeModeBad.classList.add("sel");
+    pipeModeGood.classList.remove("sel");
+    conveyorBox.className = "conveyor broken";
+    cnodeScaler.classList.add("leak");
+    pipeCaption.innerHTML = "❌ <strong>ცალ-ცალკე (CV-ს გარეთ):</strong> სკალერი ერთხელ სწავლობს მთელ <code>X_train</code>-ზე — ამიტომ მე-5 ვალიდაციური ფოლდის საშუალო და გადახრა <strong>უკვე გაჟონილია</strong> ტრენინგში!";
+  });
+  pipeModeGood.addEventListener("click", () => {
+    pipeModeGood.classList.add("sel");
+    pipeModeBad.classList.remove("sel");
+    conveyorBox.className = "conveyor wrapped";
+    cnodeScaler.classList.remove("leak");
+    pipeCaption.innerHTML = "✅ <strong><code>Pipeline</code> ერთ ყუთად მუშაობს:</strong> კროს-ვალიდაციის თითოეულ ფოლდზე სკალერი სწავლობს <strong>მხოლოდ Train ფოლდებზე</strong> და ვალიდაციურ ფოლდს მხოლოდ <code>transform</code>-ს უკეთებს!";
+  });
+
+  // Stage 1: __ syntax builder
+  let curStep = "model";
+  let curParam = "C";
+  function updateAddr() {
+    document.getElementById("lblStepName").textContent = curStep;
+    document.getElementById("outStep").textContent = curStep;
+    document.getElementById("outParam").textContent = curParam;
+    document.getElementById("outHint").textContent = `→ ნაბიჯი ${curStep}, პარამეტრი ${curParam}`;
+  }
+  document.querySelectorAll(".step-btn").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".step-btn").forEach(x => x.classList.toggle("sel", x === b));
+    curStep = b.dataset.step;
+    updateAddr();
+  }));
+  document.querySelectorAll(".param-btn").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".param-btn").forEach(x => x.classList.toggle("sel", x === b));
+    curParam = b.dataset.param;
+    updateAddr();
+  }));
+
+  // Stage 1: GridSearchCV live fit() calculator
+  const sM1 = document.getElementById("sM1");
+  const sM2 = document.getElementById("sM2");
+  const sCv = document.getElementById("sCv");
+  const boomBox = document.getElementById("boomBox");
+  const boomBtn = document.getElementById("boomBtn");
+  function updateCalc() {
+    const m1 = Number(sM1.value), m2 = Number(sM2.value), cv = Number(sCv.value);
+    const combos = m1 * m2;
+    const cvFits = combos * cv;
+    const total = cvFits + 1;
+    document.getElementById("vM1").textContent = m1;
+    document.getElementById("vM2").textContent = m2;
+    document.getElementById("vCv").textContent = cv;
+    document.getElementById("calcCombos").textContent = combos;
+    document.getElementById("calcCvFits").textContent = cvFits;
+    document.getElementById("calcTotal").textContent = total;
+    document.getElementById("calcFormula").innerHTML =
+      `${m1} × ${m2} × ${cv} + 1 refit = <span style="color:#34d399;">${total}</span> fit()`;
+  }
+  [sM1, sM2, sCv].forEach(el => el.addEventListener("input", updateCalc));
+  boomBtn.addEventListener("click", () => {
+    const hidden = boomBox.classList.toggle("hidden");
+    boomBtn.textContent = hidden ? "💥 ბადის აფეთქება (5⁵ × 5)" : "🙈 დამალვა";
+  });
+
+  // Stage 2: Scoreboard & Bug reveals
+  const fixed = new Set();
+  const scoreboard = document.getElementById("scoreboard");
+  const sbBadge = document.getElementById("sbBadge");
+  const sbText = document.getElementById("sbText");
+  const kF1 = document.getElementById("kF1"), kF1Box = document.getElementById("kF1Box");
+  const kCv = document.getElementById("kCv"), kCvBox = document.getElementById("kCvBox");
+  const kFn = document.getElementById("kFn"), kFnBox = document.getElementById("kFnBox");
+  const kRec = document.getElementById("kRec"), kRecBox = document.getElementById("kRecBox");
+
+  function setKpi(box, valEl, val, cls, lbl) {
+    box.className = "kpi " + cls;
+    valEl.textContent = val;
+    if (lbl) box.querySelector(".lbl").textContent = lbl;
+  }
+  function updateScoreboard() {
+    const n = fixed.size;
+    sbBadge.textContent = `სტატუსი: ${n} / 3 ბაგი გამოსწორებული`;
+    if (fixed.has(3)) {
+      scoreboard.className = "scoreboard win";
+      sbBadge.className = "tag good";
+      sbText.innerHTML = "<strong>შეკეთებულია!</strong> 3 მოდელი შედარდა ერთ <code>CV</code>-ზე — გამარჯვებული <code>LogReg</code> (<code>C=0.1</code>)!";
+      setKpi(kF1Box, kF1, "LogReg", "good", "გამარჯვებული");
+      setKpi(kCvBox, kCv, "0.9955", "good", "CV AUC");
+      setKpi(kFnBox, kFn, "0.9974", "good", "Test AUC");
+      setKpi(kRecBox, kRec, "0.9961", "acc", "RandSVC");
+    } else if (fixed.has(2)) {
+      scoreboard.className = "scoreboard mid";
+      sbBadge.className = "tag warn";
+      sbText.innerHTML = "<strong><code>GridSearchCV</code> ჩართულია — <code>X_test</code> ჩაკეტილია!</strong> (<code>SVC: C=10, γ=0.01</code>). გადადით ბაგ #3-ზე!";
+      setKpi(kF1Box, kF1, "0.9977", "good", "Test AUC");
+      setKpi(kCvBox, kCv, "0.9953", "good", "CV AUC");
+      setKpi(kFnBox, kFn, "1 / 42", "good", "FN");
+      setKpi(kRecBox, kRec, "97.6%", "good", "Recall");
+    } else if (fixed.has(1)) {
+      scoreboard.className = "scoreboard mid";
+      sbBadge.className = "tag warn";
+      sbText.innerHTML = "<strong>1 <code>Pipeline</code>-ით მოდელი გადარჩა!</strong> FN ჩამოვიდა <code>42 → 1</code>. გადადით ბაგ #2-ზე (<code>GridSearchCV</code>)!";
+      setKpi(kF1Box, kF1, "0.941", "good", "CV F1");
+      setKpi(kCvBox, kCv, "0.9915", "good", "CV AUC");
+      setKpi(kFnBox, kFn, "1 / 42", "good", "FN");
+      setKpi(kRecBox, kRec, "97.6%", "good", "Recall");
+    } else {
+      scoreboard.className = "scoreboard";
+      sbBadge.className = "tag bad";
+      sbText.innerHTML = "<strong>42-ვე ავთვისებიანი პაციენტი გაგვეპარა!</strong> სკალერის გარეშე მოდელი მთლიანად ჩავარდა.";
+      setKpi(kF1Box, kF1, "0.000", "bad", "CV F1");
+      setKpi(kCvBox, kCv, "0.8681", "bad", "CV AUC");
+      setKpi(kFnBox, kFn, "42 / 42", "bad", "FN");
+      setKpi(kRecBox, kRec, "0.0%", "bad", "Recall");
+    }
+  }
+
+  const bugTabs = document.querySelectorAll(".bug-tab");
+  const bugPanels = document.querySelectorAll(".bug-panel");
+  bugTabs.forEach(btn => btn.addEventListener("click", () => {
+    const id = btn.dataset.bug;
+    bugTabs.forEach(b => b.classList.toggle("sel", b === btn));
+    bugPanels.forEach(p => p.classList.toggle("active", p.id === "bug-" + id));
+  }));
+  document.querySelectorAll(".reveal-bug").forEach(btn => btn.addEventListener("click", () => {
+    const id = Number(btn.dataset.target);
+    document.getElementById("bug-" + id + "-wait").classList.add("hidden");
+    document.getElementById("bug-" + id + "-fix").classList.remove("hidden");
+    fixed.add(id);
+    updateScoreboard();
+  }));
+  document.getElementById("sbReset").addEventListener("click", () => {
+    fixed.clear();
+    [1, 2, 3].forEach(id => {
+      document.getElementById("bug-" + id + "-wait").classList.remove("hidden");
+      document.getElementById("bug-" + id + "-fix").classList.add("hidden");
+    });
+    updateScoreboard();
+  });
+
+  // Stage 3: 6 Real-World Cases (per-card click-to-reveal + Space + arrows)
+  const CASES = [
+    {
+      scenario: "📧 ელფოსტის ფილტრი: ქართული წერილები უნდა დავახარისხოთ Spam-ად და Ham-ად მცირე ბაზაზე.",
+      model: "MultinomialNB",
+      scaler: "⛔ არა! (ValueError)",
+      scalerOk: false,
+      param: "alpha = 1 (Laplace +1)",
+      why: "CountVectorizer აძლევს არაუარყოფით მთვლელებს; StandardScaler უარყოფით რიცხვებს ქმნის და იწვევს ValueError-ს. alpha=1 იცავს ნულოვანი ბომბისგან (×0)."
+    },
+    {
+      scenario: "🩺 ონკოლოგიური სკრინინგი: ავადმყოფის გაშვება (FN) ძალიან ძვირია — გვჭირდება ალბათობა და ზღურბლის მართვა.",
+      model: "LogisticRegression",
+      scaler: "✅ კი (Pipeline-ში)",
+      scalerOk: true,
+      param: "C = 1/α, threshold ↓",
+      why: "აბრუნებს ზუსტ ალბათობას predict_proba[:, 1]; ზღურბლის დაწევა (0.50 → 0.25) ამცირებს FN-ს და ზრდის Recall-ს (ROC-AUC უცვლელია)."
+    },
+    {
+      scenario: "🏠 ბინების ფასის პროგნოზი: 20 სვეტია — „ტყუპები“ (მ² და ოთახები) და რამდენიმე ხმაურიანი სვეტი.",
+      model: "Ridge (L2) ან Lasso (L1)",
+      scaler: "✅ კი (Pipeline-ში)",
+      scalerOk: true,
+      param: "alpha (ჯარიმის ძალა)",
+      why: "Ridge (L2) ამცირებს და უყოფს წონებს ტყუპ სვეტებს; Lasso (L1) კი ზედმეტ/ხმაურიან სვეტებს ზუსტად 0-ზე სვამს."
+    },
+    {
+      scenario: "🔵 რთული არაწრფივი მონაცემები: ერთი კლასი წრეშია, მეორე — მის გარშემო რგოლში (XOR-ის მსგავსი საზღვარი).",
+      model: "MLP (ReLU) ან SVC (RBF)",
+      scaler: "✅ კი (Pipeline-ში)",
+      scalerOk: true,
+      param: "hidden_layer_sizes / C, gamma",
+      why: "წრფივი ხაზი ასეთ მონაცემს ვერ ყოფს; საჭიროა არაწრფივი ReLU ნეირონები ან RBF ბირთვი (Kernel Trick)."
+    },
+    {
+      scenario: "📍 მცირე 2D ცხრილი: გვინდა სწრაფი, ინტუიციური baseline, რომელიც გადაწყვეტილებას უახლოესი მეზობლებით იღებს.",
+      model: "kNN",
+      scaler: "✅ კი (სავალდებული!)",
+      scalerOk: true,
+      param: "n_neighbors (k)",
+      why: "მანძილის მეტრიკა მგრძნობიარეა მასშტაბზე; პატარა k (მაგ. 1) იწვევს Overfitting-ს, ძალიან დიდი k — Underfitting-ს."
+    },
+    {
+      scenario: "🛡️ ორი კლასის გაყოფა საშუალო ცხრილზე: გვინდა მაქსიმალურად განიერი „ქუჩა“, რომელსაც მხოლოდ სასაზღვრო წერტილები ეხება.",
+      model: "SVM / SVC",
+      scaler: "✅ კი (სავალდებული!)",
+      scalerOk: true,
+      param: "C, kernel (და gamma RBF-ზე)",
+      why: "SVM საზღვარს მხოლოდ Support Vectors-ით აგებს; პატარა C = განიერი რბილი ქუჩა, დიდი C = მკაცრი ვიწრო ქუჩა."
+    }
+  ];
+
+  let idx = 0;
+  let slots = [false, false, false];
+  const counter = document.getElementById("caseCounter");
+  const scenario = document.getElementById("caseScenario");
+  const mEl = document.getElementById("caseModel"), cM = document.getElementById("cardModel");
+  const sEl = document.getElementById("caseScaler"), cS = document.getElementById("cardScaler");
+  const pEl = document.getElementById("caseParam"), cP = document.getElementById("cardParam");
+  const whyEl = document.getElementById("caseWhy");
+  const revealCaseBtn = document.getElementById("revealCase");
+  const dotsWrap = document.getElementById("caseDots");
+
+  CASES.forEach((_, i) => {
+    const d = document.createElement("button");
+    d.type = "button";
+    d.className = "btn sm";
+    d.textContent = String(i + 1);
+    d.addEventListener("click", () => { idx = i; slots = [false, false, false]; renderCase(); });
+    dotsWrap.appendChild(d);
+  });
+
+  function renderCase() {
+    const c = CASES[idx];
+    counter.textContent = `კეისი ${idx + 1} / ${CASES.length}`;
+    scenario.textContent = c.scenario;
+
+    cM.classList.toggle("open", slots[0]);
+    mEl.classList.toggle("masked", !slots[0]);
+    mEl.textContent = slots[0] ? c.model : "დააკლიკე პასუხისთვის";
+
+    cS.classList.toggle("open", slots[1]);
+    cS.classList.toggle("scaler-yes", slots[1] && c.scalerOk);
+    cS.classList.toggle("scaler-no", slots[1] && !c.scalerOk);
+    sEl.classList.toggle("masked", !slots[1]);
+    sEl.textContent = slots[1] ? c.scaler : "დააკლიკე პასუხისთვის";
+
+    cP.classList.toggle("open", slots[2]);
+    pEl.classList.toggle("masked", !slots[2]);
+    pEl.textContent = slots[2] ? c.param : "დააკლიკე პასუხისთვის";
+
+    const allOpen = slots[0] && slots[1] && slots[2];
+    whyEl.textContent = c.why;
+    whyEl.classList.toggle("hidden", !allOpen);
+    revealCaseBtn.textContent = allOpen ? "🙈 დამალვა" : "👁 ყველა პასუხის ჩვენება";
+    Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle("sel", i === idx));
+  }
+
+  [cM, cS, cP].forEach(card => {
+    card.addEventListener("click", () => {
+      const s = Number(card.dataset.slot);
+      slots[s] = !slots[s];
+      renderCase();
+    });
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); card.click(); }
+    });
+  });
+
+  function goCase(delta) {
+    idx = (idx + delta + CASES.length) % CASES.length;
+    slots = [false, false, false];
+    renderCase();
+  }
+  function toggleAllSlots() {
+    const allOpen = slots[0] && slots[1] && slots[2];
+    slots = allOpen ? [false, false, false] : [true, true, true];
+    renderCase();
+  }
+  document.getElementById("prevCase").addEventListener("click", () => goCase(-1));
+  document.getElementById("nextCase").addEventListener("click", () => goCase(1));
+  revealCaseBtn.addEventListener("click", toggleAllSlots);
+  renderCase();
+
+  // Master 6-model table toggle
+  const masterWrap = document.getElementById("masterTableWrap");
+  const toggleMasterBtn = document.getElementById("toggleMasterBtn");
+  toggleMasterBtn.addEventListener("click", () => {
+    const isHidden = masterWrap.classList.toggle("hidden");
+    toggleMasterBtn.textContent = isHidden ? "📋 აჩვენე 6 მოდელის სრული ცხრილი" : "🙈 დამალე ცხრილი";
+  });
+
+  // Stage 4: 30-second countdown timer & blitz reveals
+  let timerSec = 30, timerId = null;
+  const timerVal = document.getElementById("timerVal");
+  const timerPill = document.getElementById("timerPill");
+  const timerStart = document.getElementById("timerStart");
+  function renderTimer() {
+    timerVal.textContent = timerSec;
+    timerPill.classList.toggle("urgent", timerSec <= 5);
+  }
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    timerStart.textContent = "▶ დაწყება";
+  }
+  timerStart.addEventListener("click", () => {
+    if (timerId) return stopTimer();
+    if (timerSec <= 0) timerSec = 30;
+    timerStart.textContent = "⏸ პაუზა";
+    timerId = setInterval(() => {
+      timerSec = Math.max(0, timerSec - 1);
+      renderTimer();
+      if (timerSec === 0) stopTimer();
+    }, 1000);
+  });
+  document.getElementById("timerReset").addEventListener("click", () => {
+    stopTimer(); timerSec = 30; renderTimer();
+  });
+  document.querySelectorAll(".reveal-blitz").forEach(btn => btn.addEventListener("click", () => {
+    document.getElementById("blitz-" + btn.dataset.b).classList.toggle("hidden");
+  }));
+
+  // Global keyboard shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+      showStage(e.key);
+    } else if (curStage === 3) {
+      if (e.key === "ArrowRight") goCase(1);
+      else if (e.key === "ArrowLeft") goCase(-1);
+      else if (e.code === "Space") { e.preventDefault(); toggleAllSlots(); }
+    }
+  });
+})();
+</script>
+</body>
+</html>

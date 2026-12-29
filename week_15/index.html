@@ -348,7 +348,7 @@ code{background:rgba(37,99,235,.09);padding:1px 5px;border-radius:5px;font-famil
     const padL = 44, padR = 14, padT = 14, padB = 34;
     const pw = w - padL - padR;
     const ph = h - padT - padB;
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#e9eaee";
 
     ctx.clearRect(0, 0, w, h);
     const step = 4;
@@ -362,8 +362,8 @@ code{background:rgba(37,99,235,.09);padding:1px 5px;border-radius:5px;font-famil
     }
 
     // Axes labels
-    ctx.fillStyle = isDark ? "#e9eaee" : "#1b1d22";
-    ctx.font = "12px sans-serif";
+    ctx.fillStyle = textColor;
+    ctx.font = "600 13px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("log₁₀(C):  -2  →  +3", padL + pw / 2, h - 10);
     ctx.save();
@@ -547,6 +547,10 @@ code{background:rgba(37,99,235,.09);padding:1px 5px;border-radius:5px;font-famil
       });
     });
   });
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawHeatmap());
+  }
 })();
 </script>
 </body>

@@ -25,6 +25,7 @@
 | **07** | დამხმარე ვექტორების მანქანა (SVM, Margin, C პარამეტრი, Kernel Trick)   | [student_notebook.ipynb](week_07/student_notebook.ipynb) | —                                  |
 | **12** | ლოგისტიკური რეგრესია (სიგმოიდი, Cross-Entropy / Log Loss, ზღურბლი, ROC-AUC) | [student_notebook.ipynb](week_12/student_notebook.ipynb) | — |
 | **13** | ბაიესის კლასიფიკატორი (Naive Bayes, სპამ-ფილტრი, Laplace Smoothing) | [student_notebook.ipynb](week_13/student_notebook.ipynb) | — |
+| **15** | ჰიპერპარამეტრების შერჩევა (Pipeline, GridSearchCV, RandomizedSearchCV, 6 მოდელი) | [student_notebook.ipynb](week_15/student_notebook.ipynb) | — |
 
 ---
 
